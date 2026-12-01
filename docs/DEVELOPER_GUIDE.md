@@ -110,6 +110,8 @@ components/
                TeamDot, Input/Select/inputClass. Restyle once here, not in 9 files.
   admin/       Admin UI; admin/live/* is the live console. GameManager = GameForm +
                SortableGameList; ScoringKindSelect is shared with the library form.
+               LibraryManager = the list, with LibraryGameDetails (View) or
+               LibraryGameForm (New/Edit) opening in place.
   scoreboard/  The TV screens (Welcome, Split, Podium, Final, Idle, Intermission) plus the
                costume-vote pieces: VotePrompt (QR + "Scan to vote"), VoteQr, BallotTracker;
                and MomentStage, the full-screen "big moments" (Up Next, winner, demerit)
@@ -188,6 +190,7 @@ The host drives all of this from the **Awards** tab (`components/admin/ClosingCo
 |---|---|---|
 | `scoring.ts` | **The engine.** `computeLeaderboard`, `computeGameRankings`, `applyTieBreakers`, and `computeStandings` (both in one pass). | Pure. Unit-tested. Change scoring rules here only. Each completed game is ranked once and shared. |
 | `scoring-kinds.ts` | Maps the admin's "Count / Timing / Voting" dropdown ↔ stored `score_type`/`score_source`/`score_unit`. | Shared by both game forms. |
+| `library-view.ts` | The Library screen's data shaping: the form draft (`libraryDraftOf`, `EMPTY_LIBRARY_DRAFT`) and the label/value rows behind View (`libraryGameDetails`). | Pure. Unit-tested. |
 | `scoreboard.ts` | `buildScoreboard()` — shapes the public TV JSON payload. | Used by the page (SSR) and `/api/scoreboard`. |
 | `moments.ts` | `detectMoments(prev, next)` — which big moments (up next, winner, demerit) happened between two scoreboard feeds; plus durations and `capQueue`. | Pure. Unit-tested. The single place that decides what the TV celebrates. |
 | `last-completed.ts` | `pickLastCompleted(games)` + `toSbLastCompleted(game, result)` — the game finished most recently and its podium, for the winner card. | Pure. Unit-tested. By completion time, not sort order. |
@@ -239,6 +242,12 @@ After editing this file, run `npx drizzle-kit generate` then `npx drizzle-kit mi
 **Add a game to the shared library:** Admin → Library → "New Game", or add it to the
 `LIBRARY` array in `scripts/seed.ts` and run the seed. The "Scoring" dropdown picks
 Count / Timing / Voting (mapped in `lib/scoring-kinds.ts`).
+
+**View or edit a library game:** Admin → Library → **View** (read-only: scoring, winner,
+unit, rounds, supplies, host notes) or **Edit** on the row. Both open inside that row, one
+at a time. The `instructions` and `scoring_description` columns on `game_library` have no
+UI. To add a field to the library, touch `libraryFields` in `lib/schemas.ts`,
+`LibraryGameVM` + its mapper, `lib/library-view.ts`, and `LibraryGameForm`.
 
 **Change the points table or a tie-breaker:** `lib/scoring.ts` (`PLACEMENT_POINTS`,
 `applyTieBreakers`). Then update/extend `lib/scoring.test.ts` and keep it green.
@@ -338,6 +347,12 @@ pick it up automatically. UI labels live in `lib/scoring-kinds.ts`.
   The public TV/vote pages keep working; only admin login fails.
 - **Older requirements docs live in `docs/archive/`.** The current spec is
   `RV-Reindeer-Games-PRD-v3.md` plus the v3.1 deltas design doc.
+- **Open things where the host clicked.** The library's edit form used to render above the
+  list, so clicking Edit further down opened it off-screen (the browser's scroll anchoring
+  keeps the visible rows still, so it looked like nothing happened). Now the panel opens in
+  the row and calls `scrollIntoView({ block: "nearest" })`, with `scroll-mt-44` to clear the
+  sticky header, and a save error sits beside the Save button. Do the same for any new
+  edit-in-a-long-list screen.
 - **Admin mutations go through `useApi`** (`lib/hooks/useApi.ts`): one fetch helper with
   busy/error state that always clears, even on a network failure. Don't hand-roll another.
   Panels that must reflect *other people's* actions use `useAutoRefresh`; public pages that
