@@ -351,7 +351,7 @@ pick it up automatically. UI labels live in `lib/scoring-kinds.ts`.
   list, so clicking Edit further down opened it off-screen (the browser's scroll anchoring
   keeps the visible rows still, so it looked like nothing happened). Now the panel opens in
   the row and calls `scrollIntoView({ block: "nearest" })`, with `scroll-mt-44` to clear the
-  sticky header, and a save error sits beside the Save button. Do the same for any new
+  sticky header; the button reads "Saving…" while it waits, and a save error sits beside it. Do the same for any new
   edit-in-a-long-list screen.
 - **Admin mutations go through `useApi`** (`lib/hooks/useApi.ts`): one fetch helper with
   busy/error state that always clears, even on a network failure. Don't hand-roll another.

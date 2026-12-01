@@ -33,6 +33,8 @@ export function LibraryManager({ entries }: { entries: LibraryGameVM[] }) {
   const [open, setOpen] = useState<Open>(null);
   // Which row (or the New form) the last request came from, so its error shows there.
   const [errorAt, setErrorAt] = useState(NEW);
+  // Whose save is in flight, so only that form says "Saving…" (a delete is busy too).
+  const [savingId, setSavingId] = useState<string | null>(null);
 
   const adding = open?.id === NEW;
   // The open game stays listed even if the search no longer matches it, so
@@ -48,10 +50,12 @@ export function LibraryManager({ entries }: { entries: LibraryGameVM[] }) {
 
   async function save(id: string, draft: LibraryDraft) {
     setErrorAt(id);
+    setSavingId(id);
     const ok =
       id === NEW
         ? await call("/api/admin/library", jsonInit("POST", draft))
         : await call(`/api/admin/library/${id}`, jsonInit("PATCH", draft));
+    setSavingId((current) => (current === id ? null : current));
     // Close only the panel that was saved, not one opened while this was in flight.
     if (ok) setOpen((current) => (current?.id === id ? null : current));
   }
@@ -86,6 +90,7 @@ export function LibraryManager({ entries }: { entries: LibraryGameVM[] }) {
               initial={EMPTY_LIBRARY_DRAFT}
               submitLabel="Add to Library"
               busy={busy}
+              saving={savingId === NEW}
               error={errorFor(NEW)}
               onSubmit={(draft) => save(NEW, draft)}
               onCancel={() => show(null)}
@@ -148,6 +153,7 @@ export function LibraryManager({ entries }: { entries: LibraryGameVM[] }) {
                       initial={libraryDraftOf(e)}
                       submitLabel="Save"
                       busy={busy}
+                      saving={savingId === e.id}
                       error={errorFor(e.id)}
                       onSubmit={(draft) => save(e.id, draft)}
                       onCancel={() => show(null)}

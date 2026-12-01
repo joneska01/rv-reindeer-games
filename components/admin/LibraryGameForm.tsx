@@ -15,6 +15,7 @@ export function LibraryGameForm({
   initial,
   submitLabel,
   busy,
+  saving,
   error,
   onSubmit,
   onCancel,
@@ -22,6 +23,8 @@ export function LibraryGameForm({
   initial: LibraryDraft;
   submitLabel: string;
   busy: boolean;
+  /** This form's own save is in flight. */
+  saving: boolean;
   /** Shown beside the buttons, where the host just clicked. */
   error?: ReactNode;
   onSubmit: (draft: LibraryDraft) => void;
@@ -95,7 +98,7 @@ export function LibraryGameForm({
       {error}
       <div className="flex gap-2">
         <Button type="submit" disabled={busy || !draft.name.trim()}>
-          {submitLabel}
+          {saving ? "Saving…" : submitLabel}
         </Button>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
