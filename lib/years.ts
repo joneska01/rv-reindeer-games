@@ -1,7 +1,7 @@
 import 'server-only';
 import { db } from '@/lib/db';
 import { years, teams, games } from '@/db/schema';
-import { eq, desc, sql } from 'drizzle-orm';
+import { eq, desc, countDistinct } from 'drizzle-orm';
 import type { Year } from '@/db/schema';
 
 export interface YearWithCounts extends Year {
@@ -11,13 +11,20 @@ export interface YearWithCounts extends Year {
 
 /** All years, newest first, with team & game counts for the admin list. */
 export async function listYearsWithCounts(): Promise<YearWithCounts[]> {
+  // Joins (not correlated `sql` subqueries): Drizzle leaves column names
+  // unqualified in a single-table select, so a subquery's `"id"` would bind to
+  // the inner table and every count would read 0. Distinct counts undo the
+  // teams × games fan-out of the two joins.
   const rows = await db
     .select({
       year: years,
-      teamCount: sql<number>`(select count(*)::int from ${teams} where ${teams.yearId} = ${years.id})`,
-      gameCount: sql<number>`(select count(*)::int from ${games} where ${games.yearId} = ${years.id})`,
+      teamCount: countDistinct(teams.id),
+      gameCount: countDistinct(games.id),
     })
     .from(years)
+    .leftJoin(teams, eq(teams.yearId, years.id))
+    .leftJoin(games, eq(games.yearId, years.id))
+    .groupBy(years.id)
     .orderBy(desc(years.year));
   return rows.map((r) => ({ ...r.year, teamCount: r.teamCount, gameCount: r.gameCount }));
 }
