@@ -330,6 +330,13 @@ pick it up automatically. UI labels live in `lib/scoring-kinds.ts`.
   alongside the dev server can fail with `too many connections for role`. Stop the dev
   server first, or drive the change through the app's own admin API instead. (Production
   uses the same database, so leaked connections matter there too.)
+- **⚠️ No correlated subqueries in a Drizzle `sql` template.** In a single-table select,
+  Drizzle writes columns *without* their table name, so
+  `` sql`(select count(*) from ${teams} where ${teams.yearId} = ${years.id})` `` becomes
+  `where "year_id" = "id"`, and `"id"` binds to `teams.id`. It quietly returns 0, no error.
+  (This is why the Setup list showed "0 teams · 0 games".) Use a join, which makes Drizzle
+  add the table names, plus `countDistinct` when two joins multiply rows. See
+  `listYearsWithCounts` in `lib/years.ts`. Check with `.toSQL()` when in doubt.
 - **The TV is built for an older screen.** `ScoreboardView`'s margins are a share of the
   screen (4% sides, 3.5% bottom) because TVs often crop the picture edge, and the QR is
   sized from screen height so nothing scrolls. Keep new TV elements inside that frame.
