@@ -231,7 +231,7 @@ The host drives all of this from the **Awards** tab (`components/admin/ClosingCo
 | `guards.ts` | `editableYear / editableGame / editableTeam / editableFoul` — load the row **and** its edition in one query; throw 404 if missing, 423 if the edition is locked. | Every write route that edits edition data goes through one. |
 | `schemas.ts` | Shared Zod request-body schemas (games, library, teams, years). Enum values come from `db/schema.ts`. | PATCH schemas are built from default-free fields — see the comment in the file. |
 | `api.ts` | `ok()`, `fail()`, `parseBody()` (Zod), `ApiError`, `assertUnlocked()`, `toErrorResponse()`, `isUniqueViolation()` — pure response/error helpers. | No DB or `next/headers` imports, so Vitest can load it. |
-| `db.ts`, `db-url.ts` | Drizzle client + resilient connection-string resolution. | Idle connections close after 20s (`idle_timeout`): a kept-open one that had been dropped stalled a save for 61s, then `ECONNRESET`. Restart `npm run dev` after changing these options (the client is cached across hot reloads). |
+| `db.ts`, `db-url.ts` | Drizzle client + resilient connection-string resolution. | Idle connections close after 20s (`idle_timeout`): a kept-open one that had been dropped stalled a save for 61s, then `ECONNRESET`. **Pool max is 3 per instance**: frozen Vercel instances can't run that timer and keep their connections, and the role allows only 45 (see §11). Restart `npm run dev` after changing these options (the client is cached across hot reloads). |
 | `copy.ts` | Centralized witty copy: intermission lines, Up Next quips, demerit toasts, ballot confirmations, the "Naughty List". | The voice rule is in the file header. Each list rotates, so adding or cutting a line is a one-line change; `copy.test.ts` guards against duplicates and lines that are too long. |
 | `ballot.ts` | The tap-to-rank rules: `tapTeam` (tap picks, tap again undoes), `rankOf`, `toBallotPicks`, `RANK_POINTS`. | Pure. Unit-tested. Three "slots", so undoing a pick leaves the others where they were. `RANK_POINTS` must match `aggregateVotePoints` in `scoring.ts`. |
 | `cn.ts` | `cn(...)` — merge Tailwind class strings. | Plain joiner, **not** tailwind-merge: never pass two conflicting utilities (`h-10` + `h-9`); CSS order decides and it's fragile. |
@@ -349,11 +349,19 @@ pick it up automatically. UI labels live in `lib/scoring-kinds.ts`.
   pseudo-random (`components/decor/seeded.ts`, `Math.sin` rounded to 6 decimals) so
   server and browser render identical inline styles. Don't introduce
   `Math.random()`/`Date.now()` during render.
-- **Don't run DB scripts while `npm run dev` is up.** The app holds a pool of up to 10
-  connections and the shared database's role has a small limit, so a script launched
-  alongside the dev server can fail with `too many connections for role`. Stop the dev
-  server first, or drive the change through the app's own admin API instead. (Production
-  uses the same database, so leaked connections matter there too.)
+- **⚠️ The database allows only 45 connections, and frozen instances hoard them.** The
+  role's limit is 45 (`rolconnlimit`). On Vercel, an instance is frozen between requests,
+  so postgres-js's 20s `idle_timeout` can't fire and the instance keeps every connection
+  it opened (we saw 20 sit idle for 7+ minutes). With a pool of 10, a few instances (a
+  night of deploys plus the TV, phones and a dev server) hit the cap and pages failed with
+  `too many connections for role` ("This page couldn't load" on the Live console). Hence
+  **`max: 3`** in `lib/db.ts`. Vercel's `attachDatabasePool` would fix this properly, but it
+  supports `pg`, not postgres-js. To see who holds connections, query `pg_stat_activity` for
+  the current user with a one-connection client. Diagnose a 500 with
+  `vercel logs --since 30m --query 'level:error'`.
+- **Don't run DB scripts while `npm run dev` is up.** The dev server holds up to 3
+  connections too, and so does each script. Stop the dev server first, or drive the change
+  through the app's own admin API instead. Don't leave a dev server running on event night.
 - **⚠️ No correlated subqueries in a Drizzle `sql` template.** In a single-table select,
   Drizzle writes columns *without* their table name, so
   `` sql`(select count(*) from ${teams} where ${teams.yearId} = ${years.id})` `` becomes
