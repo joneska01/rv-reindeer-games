@@ -64,6 +64,22 @@ describe('toSbLastCompleted results', () => {
     expect(sb.results[0]).toEqual({ teamId: 'a', combinedScore: 40, place: 1, placementPoints: 30, isProvisional: false });
     expect(sb.podium.map((p) => p.teamId)).toEqual(['a', 'b', 'c']);
   });
+
+  it('a voting game sends no full results (ballot points stay private), only its podium', () => {
+    const costume = game({ id: 'cc', scoreSource: 'voting', isComplete: true, completedAt: at('2026-12-01T22:00:00Z') });
+    const r: GameRankingResult = {
+      gameId: 'cc', isProvisional: false,
+      rankings: [
+        { teamId: 'a', combinedScore: 27, place: 1, placementPoints: 30, isProvisional: false },
+        { teamId: 'b', combinedScore: 14, place: 2, placementPoints: 28, isProvisional: false },
+        { teamId: 'c', combinedScore: 9, place: 3, placementPoints: 26, isProvisional: false },
+        { teamId: 'd', combinedScore: 5, place: 4, placementPoints: 24, isProvisional: false },
+      ],
+    };
+    const sb = toSbLastCompleted(costume, r);
+    expect(sb.results).toEqual([]);
+    expect(sb.podium.map((p) => p.teamId)).toEqual(['a', 'b', 'c']);
+  });
 });
 
 describe('toSbLastCompleted', () => {

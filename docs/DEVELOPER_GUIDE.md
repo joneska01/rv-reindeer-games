@@ -181,8 +181,8 @@ active & has_started & display_mode:
   then **that game's full results** (20s, "Where everyone landed": every couple's
   place, score and "+points", unscored couples last as "—", two columns past 8 rows),
   and a **demerit toast** (4.5s). Voting games (the costume contest) get the winner
-  card only, never the full results, so the ballot points stay private (the host has
-  the email). The full-results rows come from `lastCompleted.results`, ordered by
+  card only, never the full results, and `lastCompleted.results` is sent empty for them,
+  so the ballot points stay private even in the raw feed (the host has the email). The full-results rows come from `lastCompleted.results`, ordered by
   `fullResultRows` (`lib/last-completed.ts`). `lib/moments.ts` (`detectMoments`) works out what
   happened by comparing each scoreboard feed with the last; `useMoments` queues them and
   plays one at a time; `MomentStage` draws them. The winner card is fed by
@@ -190,8 +190,9 @@ active & has_started & display_mode:
   its top three; `lib/last-completed.ts`). Rules worth knowing: nothing plays on first load
   (a refreshed TV replays nothing), nothing across editions, nothing on the podium or
   final results, reopening a game is not a win, and a backlog (laptop asleep) is capped
-  to the newest few (`MAX_QUEUE = 5`, so an Up Next arriving mid-reveal never pushes
-  out the results card). Order within one poll: winner, full results, demerits, up
+  to the newest few (`MAX_QUEUE = 5`, roomy enough that an Up Next arriving mid-reveal
+  doesn't push out the results card; only a pile-up of 4+ new moments during the winner
+  card would). Order within one poll: winner, full results, demerits, up
   next. The ▲▼ overall markers arrive in the same poll as the winner card, so the TV
   holds them **40s** (`StandingsBoard markerHoldMs`) to outlast the 28s reveal and
   still show who moved when the split view returns. Copy lives in

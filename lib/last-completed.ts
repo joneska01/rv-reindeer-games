@@ -38,7 +38,9 @@ export function toSbLastCompleted(game: Game, result: GameRankingResult): SbLast
         place: r.place,
         isProvisional: r.isProvisional,
       })),
-    results: result.rankings.map((r) => ({
+    // A voting game's full ballot points stay private (the host gets them by email);
+    // the TV never shows them, so they don't go on the public feed either.
+    results: game.scoreSource === 'voting' ? [] : result.rankings.map((r) => ({
       teamId: r.teamId,
       combinedScore: r.combinedScore,
       place: r.place,
