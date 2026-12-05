@@ -44,6 +44,28 @@ const entry = (teamId: string, place: number, combinedScore: number) => ({
   teamId, combinedScore, place, placementPoints: 0, isProvisional: false,
 });
 
+describe('toSbLastCompleted results', () => {
+  const g = game({ id: 'g1', name: 'Toss', isComplete: true, completedAt: at('2026-12-01T20:30:00Z') });
+
+  it('results lists every ranked couple with placement points, ties sharing a place', () => {
+    const r: GameRankingResult = {
+      gameId: 'g1', isProvisional: false,
+      rankings: [
+        { teamId: 'a', combinedScore: 40, place: 1, placementPoints: 30, isProvisional: false },
+        { teamId: 'b', combinedScore: 30, place: 2, placementPoints: 28, isProvisional: false },
+        { teamId: 'c', combinedScore: 30, place: 2, placementPoints: 28, isProvisional: false },
+        { teamId: 'd', combinedScore: 12, place: 4, placementPoints: 24, isProvisional: false },
+      ],
+    };
+    const sb = toSbLastCompleted(g, r);
+    expect(sb.results).toHaveLength(4);
+    expect(sb.results[1].place).toBe(2);
+    expect(sb.results[2].place).toBe(2);
+    expect(sb.results[0]).toEqual({ teamId: 'a', combinedScore: 40, place: 1, placementPoints: 30, isProvisional: false });
+    expect(sb.podium.map((p) => p.teamId)).toEqual(['a', 'b', 'c']);
+  });
+});
+
 describe('toSbLastCompleted', () => {
   const g = game({ id: 'cc', name: 'Costume Contest', scoreSource: 'voting', scoreUnit: 'vote points', isComplete: true, completedAt: at('2026-12-01T20:30:00Z') });
 

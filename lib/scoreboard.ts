@@ -38,6 +38,11 @@ export interface SbActiveGame {
   progress: SbTeamProgress[];
 }
 
+/** A finished game's result for one couple, with the overall points it earned. */
+export interface SbGameResult extends SbGameRank {
+  placementPoints: number;
+}
+
 /** The game that finished most recently, with its podium, for the TV's winner card. */
 export interface SbLastCompleted {
   gameId: string;
@@ -48,6 +53,8 @@ export interface SbLastCompleted {
   completedAt: string;
   /** Top three places (all teams tied for one), best first. */
   podium: SbGameRank[];
+  /** Every ranked couple, best first, for the full-results card. Unscored couples are absent. */
+  results: SbGameResult[];
 }
 
 export interface ScoreboardPayload {
