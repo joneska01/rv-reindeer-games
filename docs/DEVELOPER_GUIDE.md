@@ -178,6 +178,15 @@ active & has_started & display_mode:
 - **The podium** fades in from the scoreboard (the content is keyed by display mode),
   plinths rise when revealed, and first place sets off a one-shot `ConfettiBurst`, only
   when the reveal happens live (a TV that loads onto a revealed podium shows no burst).
+- **Finishing the last game drops the curtain.** When **Done** completes the edition's
+  last open game (in practice the costume contest), `/api/admin/live/complete` also
+  sets `podium` + `podium_state: hidden` in the same transaction, so the split view
+  never shows the final standings. The edition stays **unlocked** (fix a score, then
+  Finish & Lock). The rule is the pure `dropsCurtain` in `lib/curtain.ts`: it fires
+  only on the open → done step, never when Done is clicked again on a finished game.
+  Because the TV is on the podium, that game's winner card (the costume "votes are
+  in" moment) does not play. To get back to the split view, use **Split Scoreboard**
+  on the Awards tab.
 - **Finish & Lock** (`/api/admin/live/finish`) freezes editing and drops the TV to
   `podium` + `podium_state: hidden` (the drumroll) — deliberately NOT the final
   standings, so the host runs the reveal without spoilers.
@@ -196,6 +205,7 @@ The host drives all of this from the **Awards** tab (`components/admin/ClosingCo
 | `last-completed.ts` | `pickLastCompleted(games)` + `toSbLastCompleted(game, result)` — the game finished most recently and its podium, for the winner card. | Pure. Unit-tested. By completion time, not sort order. |
 | `format.ts` | `fmtScore(n)` — whole numbers whole, otherwise up to 2 decimals, no float noise. | Shared by the live panel and the winner card. |
 | `standings-diff.ts` | `diffStandings(prev, next)` — who moved, scored, or took a demerit between two looks at the standings. | Pure. Unit-tested. Drives the ▲▼ markers; the "big moments" will reuse it. Returns nothing on first load, and a team's very first ranking isn't a move. |
+| `curtain.ts` | `dropsCurtain(games, gameId)`: does marking this game Done finish the edition's last open game (so the TV drops to the curtain)? | Pure. Unit-tested. Only the open → done step counts. |
 | `active-game.ts` | `toSbActiveGame()` — shapes the live game for the TV and **withholds the costume tally while voting is open**. | Pure. Unit-tested. The one place that decides what the TV may see of an open vote. |
 | `vote-url.ts` | `buildVoteUrl(host, proto)` — the address the TV's QR code points at, from the request headers. | Pure. Unit-tested. Rejects anything that isn't a plain `host[:port]`. |
 | `live.ts` | `getLiveData()` (one parallel DB pass — five queries, one round trip) + `rankStandings()` (calls `computeStandings`). | Shared by Live, Awards and the TV scoreboard. |
