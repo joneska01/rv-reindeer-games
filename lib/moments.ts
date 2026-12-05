@@ -5,7 +5,7 @@
  * plays whatever this returns.
  */
 import { diffStandings } from '@/lib/standings-diff';
-import type { ScoreboardPayload, SbGameRank } from '@/lib/scoreboard';
+import type { ScoreboardPayload, SbGameRank, SbGameResult } from '@/lib/scoreboard';
 
 export type Moment =
   | {
@@ -24,12 +24,21 @@ export type Moment =
       scoreUnit: string;
       podium: SbGameRank[];
     }
+  | {
+      kind: 'gameResults';
+      gameId: string;
+      name: string;
+      scoreUnit: string;
+      results: SbGameResult[];
+    }
   | { kind: 'demerit'; teamId: string; count: number };
 
 /** How long each moment holds the screen. */
 export const MOMENT_MS: Record<Moment['kind'], number> = {
   upNext: 4000,
   winner: 8000,
+  /** Everyone's results after the top 3: long enough to find your name among 14. */
+  gameResults: 20000,
   demerit: 4500,
 };
 
@@ -37,7 +46,7 @@ export const MOMENT_MS: Record<Moment['kind'], number> = {
  * If the laptop sleeps or the tab sits hidden, the next look can be many changes
  * ahead. Keep only the most recent few rather than replaying the whole backlog.
  */
-export const MAX_QUEUE = 4;
+export const MAX_QUEUE = 5;
 
 /**
  * Trim a moment queue to `max`. While one is on screen (`playing`) it stays so it
@@ -51,7 +60,8 @@ export function capQueue<T>(queue: T[], playing: boolean, max = MAX_QUEUE): T[] 
 
 /**
  * Which moments happened between `prev` and `next`, in the order to play them
- * (winner, demerits, then up next).
+ * (winner, its full results, demerits, then up next). A voting game (the
+ * costume contest) gets the winner card only: its full ballot points stay private.
  *
  * Quiet by design: nothing on first load (a refreshed TV must not replay the
  * night), nothing across editions, and nothing while the TV is on the podium or
@@ -83,6 +93,15 @@ export function detectMoments(
       scoreUnit: done.scoreUnit,
       podium: done.podium,
     });
+    if (done.scoreSource !== 'voting') {
+      moments.push({
+        kind: 'gameResults',
+        gameId: done.gameId,
+        name: done.name,
+        scoreUnit: done.scoreUnit,
+        results: done.results,
+      });
+    }
   }
 
   for (const c of diffStandings(prev.standings ?? null, next.standings ?? [])) {

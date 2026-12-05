@@ -58,12 +58,24 @@ export const VOTE_PROMPT = {
   sub: "Rank your top three. Self-voting is gauche but legal.",
 } as const;
 
+/** The TV's live-game checklist: who has turned in a score (never the scores). */
+export const PROGRESS_COPY = {
+  heading: "Who's turned theirs in",
+  summary: (done: number, total: number) =>
+    `${done} of ${total} couple${total === 1 ? "" : "s"} done`,
+  allIn: "Everyone's in. The suspense is delicious.",
+  waiting: "Waiting",
+  done: "Done",
+} as const;
+
 /** Headings for the full-screen "big moments" on the TV. */
 export const MOMENT_COPY = {
   upNext: "Up next",
   winner: "Game complete",
   /** The costume contest is the one game whose results stay secret until the end. */
   votesIn: "The votes are in",
+  /** After the top 3: everyone's result for the game that just finished. */
+  gameResults: "Where everyone landed",
   demerit: "Naughty List",
 } as const;
 

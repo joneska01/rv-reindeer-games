@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { detectMoments, capQueue } from '@/lib/moments';
+import { detectMoments, capQueue, MOMENT_MS } from '@/lib/moments';
 import type { ScoreboardPayload, SbActiveGame, SbLastCompleted } from '@/lib/scoreboard';
 import type { StandingVM } from '@/lib/view-models';
 
@@ -9,12 +9,17 @@ const standing = (teamId: string, rank: number, totalPoints: number, foulCount =
 
 const active = (id: string, over: Partial<SbActiveGame> = {}): SbActiveGame => ({
   id, name: `Game ${id}`, scoreUnit: 'pts', scoreType: 'high_wins', scoreSource: 'manual', numRounds: 1,
-  isProvisional: false, votingOpen: false, rankings: [], votedTeamIds: [], ...over,
+  isProvisional: false, votingOpen: false, rankings: [], votedTeamIds: [], progress: [], ...over,
 });
 
-const finished = (gameId: string, completedAt: string): SbLastCompleted => ({
+const finished = (gameId: string, completedAt: string, over: Partial<SbLastCompleted> = {}): SbLastCompleted => ({
   gameId, name: `Game ${gameId}`, scoreSource: 'manual', scoreUnit: 'pts', completedAt,
   podium: [{ teamId: 'a', combinedScore: 10, place: 1, isProvisional: false }],
+  results: [
+    { teamId: 'a', combinedScore: 10, place: 1, isProvisional: false, placementPoints: 30 },
+    { teamId: 'b', combinedScore: 4, place: 2, isProvisional: false, placementPoints: 28 },
+  ],
+  ...over,
 });
 
 const board = (over: Partial<ScoreboardPayload> = {}): ScoreboardPayload => ({
@@ -59,14 +64,14 @@ describe('detectMoments', () => {
       board({ activeGame: active('g1') }),
       board({ lastCompleted: finished('g1', '2026-12-01T20:30:00.000Z') }),
     );
-    expect(m).toHaveLength(1);
+    expect(m).toHaveLength(2);
     expect(m[0]).toMatchObject({ kind: 'winner', gameId: 'g1', name: 'Game g1' });
     expect((m[0] as { podium: unknown[] }).podium).toHaveLength(1);
   });
 
   it('reveals the winners of the first game ever completed', () => {
     const m = detectMoments(board(), board({ lastCompleted: finished('g1', '2026-12-01T20:30:00.000Z') }));
-    expect(m.map((x) => x.kind)).toEqual(['winner']);
+    expect(m.map((x) => x.kind)).toEqual(['winner', 'gameResults']);
   });
 
   it('does not repeat a winner it has already shown', () => {
@@ -98,7 +103,31 @@ describe('detectMoments', () => {
       lastCompleted: finished('g1', '2026-12-01T20:30:00.000Z'),
       standings: [standing('a', 1, 29, 1), standing('b', 2, 28)],
     });
-    expect(detectMoments(prev, next).map((x) => x.kind)).toEqual(['winner', 'demerit', 'upNext']);
+    expect(detectMoments(prev, next).map((x) => x.kind)).toEqual(['winner', 'gameResults', 'demerit', 'upNext']);
+  });
+
+  it('a finished game plays the winner card, then the full results', () => {
+    const done = finished('g1', '2026-12-01T20:30:00.000Z');
+    const m = detectMoments(board({ activeGame: active('g1') }), board({ lastCompleted: done }));
+    expect(m.map((x) => x.kind)).toEqual(['winner', 'gameResults']);
+    expect(m[1]).toEqual({ kind: 'gameResults', gameId: 'g1', name: 'Game g1', scoreUnit: 'pts', results: done.results });
+  });
+
+  it('a costume (voting) game plays only the winner card', () => {
+    const done = finished('cc', '2026-12-01T20:30:00.000Z', { scoreSource: 'voting' });
+    expect(detectMoments(board(), board({ lastCompleted: done })).map((x) => x.kind)).toEqual(['winner']);
+  });
+
+  it('a game finished with no scores still plays both cards', () => {
+    const done = finished('g1', '2026-12-01T20:30:00.000Z', { podium: [], results: [] });
+    const m = detectMoments(board(), board({ lastCompleted: done }));
+    expect(m.map((x) => x.kind)).toEqual(['winner', 'gameResults']);
+    expect((m[1] as { results: unknown[] }).results).toEqual([]);
+  });
+
+  it('holds the full results for 20 seconds after the 8-second winner card', () => {
+    expect(MOMENT_MS.winner).toBe(8000);
+    expect(MOMENT_MS.gameResults).toBe(20000);
   });
 
   it('stays quiet when a different edition becomes active', () => {
@@ -123,6 +152,11 @@ describe('capQueue', () => {
 
   it('keeps the newest when nothing is playing yet (a stale backlog is not worth showing)', () => {
     expect(capQueue([1, 2, 3, 4, 5, 6], false, 4)).toEqual([3, 4, 5, 6]);
+  });
+
+  it('an up-next arriving during the reveal does not push out the results card', () => {
+    // winner on screen; the results card, two demerits and the next game queued behind it
+    expect(capQueue(['winner', 'gameResults', 'demerit', 'demerit', 'upNext'], true)).toContain('gameResults');
   });
 
   it('keeps the moment that is on screen, plus the newest, so it is never cut off mid-show', () => {

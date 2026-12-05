@@ -142,7 +142,7 @@ active & has_started & display_mode:
     podium ................................... PodiumStage, driven by podium_state:
         hidden ............................... TallyingScreen ("drumroll")
         show_third → show_second → show_first → show_all  (progressive reveal)
-    final_results ............................ FinalResults (full standings)
+    final_results ............................ FinalResults (full scoreboard: totals + points per game)
 ```
 
 - **`has_started`** flips to `true` the first time the host sets *any* game active
@@ -152,6 +152,17 @@ active & has_started & display_mode:
 - **`active_game_id`** (FK to `games`, `ON DELETE SET NULL`) is the single "now playing" game. Setting a new one replaces
   the old. When set, the split view's right panel is `NowPlaying`; when null, it's
   the `Intermission` filler.
+- **Live games show who's turned in a score, not the scores.** For a manual game
+  that isn't complete, `toSbActiveGame` (`lib/active-game.ts`) sends `rankings: []`
+  and a `progress` list instead: one `{ teamId, roundsDone }` per couple in the
+  edition, in team order (0, 1 or 2 rounds). It's withheld **on the server**, so a
+  phone reading `/api/scoreboard` can't peek either. `NowPlaying` draws it with
+  `ProgressChecklist`: a ✓ per couple for 1-round games, two round pips for 2-round
+  games, two columns past 8 couples, and a "9 of 14 couples done" line. "Done" means
+  every round is in. The host's Live console still shows the real scores. Heads-up:
+  the engine only ranks a couple once they have a **round-1** score
+  (`lib/scoring.ts`), so a round-2-only entry shows as progress but lands as "—" in
+  the results. Log round 1 first.
 - **Costume voting on the TV.** While the active game is a *voting* game that is
   open (not complete, edition not locked), `NowPlaying` swaps its ranking list for
   `VotePrompt`: a big QR code to `/vote`, the typed address, and the "Ballots In"
@@ -167,14 +178,24 @@ active & has_started & display_mode:
 - **Big moments.** While the TV is in scoreboard mode it plays short full-screen beats:
   **Up Next** (4s) when a game goes live, a **winner card** (8s) when a game completes
   (for the costume contest this is the reveal of the hidden tally: "The votes are in"),
-  and a **demerit toast** (4.5s). `lib/moments.ts` (`detectMoments`) works out what
+  then **that game's full results** (20s, "Where everyone landed": every couple's
+  place, score and "+points", unscored couples last as "—", two columns past 8 rows),
+  and a **demerit toast** (4.5s). Voting games (the costume contest) get the winner
+  card only, never the full results, and `lastCompleted.results` is sent empty for them,
+  so the ballot points stay private even in the raw feed (the host has the email). The full-results rows come from `lastCompleted.results`, ordered by
+  `fullResultRows` (`lib/last-completed.ts`). `lib/moments.ts` (`detectMoments`) works out what
   happened by comparing each scoreboard feed with the last; `useMoments` queues them and
   plays one at a time; `MomentStage` draws them. The winner card is fed by
   `lastCompleted` in the feed (the game finished most recently *by completion time*, with
   its top three; `lib/last-completed.ts`). Rules worth knowing: nothing plays on first load
   (a refreshed TV replays nothing), nothing across editions, nothing on the podium or
   final results, reopening a game is not a win, and a backlog (laptop asleep) is capped
-  to the newest few. Order within one poll: winner, demerits, up next. Copy lives in
+  to the newest few (`MAX_QUEUE = 5`, roomy enough that an Up Next arriving mid-reveal
+  doesn't push out the results card; only a pile-up of 4+ new moments during the winner
+  card would). Order within one poll: winner, full results, demerits, up
+  next. The ▲▼ overall markers arrive in the same poll as the winner card, so the TV
+  holds them **40s** (`StandingsBoard markerHoldMs`) to outlast the 28s reveal and
+  still show who moved when the split view returns. Copy lives in
   `lib/copy.ts` (`MOMENT_COPY`, `upNextRule`, `DEMERIT_LINES`).
 - **The podium** fades in from the scoreboard (the content is keyed by display mode),
   plinths rise when revealed, and first place sets off a one-shot `ConfettiBurst`, only
@@ -199,6 +220,14 @@ active & has_started & display_mode:
   send anywhere else, verify a domain in Resend and change `from`. Env vars live in
   Vercel (Production + Preview; the key is marked Sensitive) and in `.env.local`.
   Test editions send too, with `[TEST]` in the subject.
+- **Final Results is the full scoreboard.** Awards → **Final Results** shows one
+  table: rank, couple, **Total**, then one column per *completed* game (schedule
+  order) with the placement points each couple earned ("—" if they didn't place),
+  then **Demerits** (−n). Every row adds up to its total because the columns are the
+  engine's own `gamePoints` (`lib/game-grid.ts` → `toGameGrid`), carried on the
+  payload as `gameColumns` + `gamePoints`. Sized for 14 couples × ~8 games at 1080p;
+  long game names wrap to two lines. It's a `display_mode`, so it stays up until the
+  host picks another screen.
 - **Finish & Lock** (`/api/admin/live/finish`) freezes editing and drops the TV to
   `podium` + `podium_state: hidden` (the drumroll) — deliberately NOT the final
   standings, so the host runs the reveal without spoilers.
@@ -213,14 +242,15 @@ The host drives all of this from the **Awards** tab (`components/admin/ClosingCo
 | `scoring-kinds.ts` | Maps the admin's "Count / Timing / Voting" dropdown ↔ stored `score_type`/`score_source`/`score_unit`. | Shared by both game forms. |
 | `library-view.ts` | The Library screen's data shaping: the form draft (`libraryDraftOf`, `EMPTY_LIBRARY_DRAFT`) and the label/value rows behind View (`libraryGameDetails`). | Pure. Unit-tested. |
 | `scoreboard.ts` | `buildScoreboard()` — shapes the public TV JSON payload. | Used by the page (SSR) and `/api/scoreboard`. |
-| `moments.ts` | `detectMoments(prev, next)` — which big moments (up next, winner, demerit) happened between two scoreboard feeds; plus durations and `capQueue`. | Pure. Unit-tested. The single place that decides what the TV celebrates. |
-| `last-completed.ts` | `pickLastCompleted(games)` + `toSbLastCompleted(game, result)` — the game finished most recently and its podium, for the winner card. | Pure. Unit-tested. By completion time, not sort order. |
+| `moments.ts` | `detectMoments(prev, next)` — which big moments (up next, winner, full game results, demerit) happened between two scoreboard feeds; plus durations (`MOMENT_MS`) and `capQueue`. | Pure. Unit-tested. The single place that decides what the TV celebrates. |
+| `last-completed.ts` | `pickLastCompleted(games)` + `toSbLastCompleted(game, result)` — the game finished most recently, its podium (winner card) and every couple's `results` with placement points; `fullResultRows(results, teamIds)` orders the full-results card (ranked first, then unscored couples). | Pure. Unit-tested. By completion time, not sort order. |
 | `format.ts` | `fmtScore(n)` — whole numbers whole, otherwise up to 2 decimals, no float noise. | Shared by the live panel and the winner card. |
 | `standings-diff.ts` | `diffStandings(prev, next)` — who moved, scored, or took a demerit between two looks at the standings. | Pure. Unit-tested. Drives the ▲▼ markers; the "big moments" will reuse it. Returns nothing on first load, and a team's very first ranking isn't a move. |
 | `costume-email.ts` | `buildCostumeResultsEmail(input)`: subject, HTML and text for the costume-results email. | Pure. Unit-tested. Escapes team names. |
 | `email.ts` | `sendHostEmail()` (Resend REST call) + `emailCostumeResults(game, year)`. | Server-only. Skips with a warning when the env vars are unset. |
 | `curtain.ts` | `dropsCurtain(games, gameId)`: does marking this game Done finish the edition's last open game (so the TV drops to the curtain)? | Pure. Unit-tested. Only the open → done step counts. |
-| `active-game.ts` | `toSbActiveGame()` — shapes the live game for the TV and **withholds the costume tally while voting is open**. | Pure. Unit-tested. The one place that decides what the TV may see of an open vote. |
+| `active-game.ts` | `toSbActiveGame()` — shapes the live game for the TV: **withholds live scores** (manual game not yet done) and **the costume tally while voting is open**, and reports per-couple `progress` instead. | Pure. Unit-tested. The one place that decides what the TV may see of a live game. |
+| `game-grid.ts` | `toGameGrid(games, leaderboard)` — the Final Results columns (completed games in schedule order) and each couple's placement points per game, straight from the engine's `gamePoints`. | Pure. Unit-tested. No new math. |
 | `vote-url.ts` | `buildVoteUrl(host, proto)` — the address the TV's QR code points at, from the request headers. | Pure. Unit-tested. Rejects anything that isn't a plain `host[:port]`. |
 | `live.ts` | `getLiveData()` (one parallel DB pass — five queries, one round trip) + `rankStandings()` (calls `computeStandings`). | Shared by Live, Awards and the TV scoreboard. |
 | `voting.ts` | `getVotingState()` + `openVotingGame()` — is voting open, and for whom. | Shared by `/vote` page and API. |
@@ -239,7 +269,7 @@ The host drives all of this from the **Awards** tab (`components/admin/ClosingCo
 | `hooks/useApi.ts` | Admin mutations: busy/error state, refreshes server data. | `jsonInit(method, body)` builds the request. |
 | `hooks/usePolling.ts` | `usePolling(url, ms, initial)` for the TV scoreboard and vote booth. | Keeps last good data, never stacks requests, pauses while the tab is hidden and refreshes on return. |
 | `hooks/useMoments.ts` | `useMoments(data)` — queues the moments `detectMoments` finds and returns the one to show now. | Compares by value during render; each moment holds the screen for `MOMENT_MS`, then the next plays. |
-| `hooks/useStandingChanges.ts` | `useStandingChanges(standings)` — remembers who just moved for ~20s so the board can show ▲▼. | Compares by value (polling hands back a fresh array every time). Only changes seen *after* mount count, so a refreshed TV shows no phantom moves. |
+| `hooks/useStandingChanges.ts` | `useStandingChanges(standings, holdMs)` — remembers who just moved (default 20s; the TV passes 40s) so the board can show ▲▼. | Compares by value (polling hands back a fresh array every time). Only changes seen *after* mount count, so a refreshed TV shows no phantom moves. |
 | `hooks/useAutoRefresh.ts` | `router.refresh()` on an interval for admin panels. | Also pauses while hidden. |
 
 ## 8. Data model (the tables)

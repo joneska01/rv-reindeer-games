@@ -5,6 +5,7 @@ import { computeGameRankings } from '@/lib/scoring';
 import { toSbActiveGame } from '@/lib/active-game';
 import { pickLastCompleted, toSbLastCompleted } from '@/lib/last-completed';
 import { toTeamVM, toStandingVM, type TeamVM, type StandingVM } from '@/lib/view-models';
+import { toGameGrid, type GameColumn } from '@/lib/game-grid';
 
 // ── Public payload types (safe to `import type` from client components) ──────
 
@@ -13,6 +14,12 @@ export interface SbGameRank {
   combinedScore: number;
   place: number;
   isProvisional: boolean;
+}
+
+/** One couple's progress in the live game: how many rounds they have a score for. */
+export interface SbTeamProgress {
+  teamId: string;
+  roundsDone: number;
 }
 
 export interface SbActiveGame {
@@ -28,6 +35,13 @@ export interface SbActiveGame {
   rankings: SbGameRank[];
   /** For voting games: team ids that have cast a ballot. */
   votedTeamIds: string[];
+  /** Manual games: every couple's rounds done, in team order. Scores stay withheld until Done. */
+  progress: SbTeamProgress[];
+}
+
+/** A finished game's result for one couple, with the overall points it earned. */
+export interface SbGameResult extends SbGameRank {
+  placementPoints: number;
 }
 
 /** The game that finished most recently, with its podium, for the TV's winner card. */
@@ -40,6 +54,8 @@ export interface SbLastCompleted {
   completedAt: string;
   /** Top three places (all teams tied for one), best first. */
   podium: SbGameRank[];
+  /** Every ranked couple, best first, for the full-results card. Unscored couples are absent. */
+  results: SbGameResult[];
 }
 
 export interface ScoreboardPayload {
@@ -56,6 +72,10 @@ export interface ScoreboardPayload {
   lastCompleted?: SbLastCompleted | null;
   totalGames?: number;
   completedGames?: number;
+  /** Final Results grid: completed games in schedule order. */
+  gameColumns?: GameColumn[];
+  /** Final Results grid: teamId → gameId → placement points. */
+  gamePoints?: Record<string, Record<string, number>>;
 }
 
 /**
@@ -68,7 +88,8 @@ export async function buildScoreboard(): Promise<ScoreboardPayload> {
   if (!year) return { active: false };
 
   const data = await getLiveData(year.id);
-  const { ranked } = rankStandings(data);
+  const { leaderboard, ranked } = rankStandings(data);
+  const grid = toGameGrid(data.games, leaderboard);
 
   const teams = data.teams.map(toTeamVM);
   const standings = ranked.map(toStandingVM);
@@ -79,7 +100,14 @@ export async function buildScoreboard(): Promise<ScoreboardPayload> {
     : undefined;
   if (live) {
     const result = computeGameRankings(live, data.scores, data.votes, data.teams);
-    activeGame = toSbActiveGame(live, result, data.votes, year.isLocked);
+    activeGame = toSbActiveGame(
+      live,
+      result,
+      data.votes,
+      year.isLocked,
+      data.teams.map((t) => t.id),
+      data.scores,
+    );
   }
 
   let lastCompleted: SbLastCompleted | null = null;
@@ -105,5 +133,7 @@ export async function buildScoreboard(): Promise<ScoreboardPayload> {
     lastCompleted,
     totalGames: data.games.length,
     completedGames: data.games.filter((g) => g.isComplete).length,
+    gameColumns: grid.columns,
+    gamePoints: grid.points,
   };
 }

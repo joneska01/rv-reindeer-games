@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  IDLE_LINES, UP_NEXT_TAGS, VOTE_CONFIRM, DEMERIT_LINES, pickLine,
+  IDLE_LINES, UP_NEXT_TAGS, VOTE_CONFIRM, DEMERIT_LINES, PROGRESS_COPY, pickLine,
 } from '@/lib/copy';
 
 const demerits = DEMERIT_LINES.map((fn) => fn('Joneses'));
@@ -32,5 +32,15 @@ describe('pickLine', () => {
   it('wraps around so any seed gives a line', () => {
     expect(pickLine(['a', 'b', 'c'], 4)).toBe('b');
     expect(pickLine(['a', 'b', 'c'], -1)).toBe('b');
+  });
+});
+
+describe('PROGRESS_COPY', () => {
+  it('counts couples done out of everyone', () => {
+    expect(PROGRESS_COPY.summary(9, 14)).toBe('9 of 14 couples done');
+  });
+
+  it('says one couple, not one couples', () => {
+    expect(PROGRESS_COPY.summary(0, 1)).toBe('0 of 1 couple done');
   });
 });

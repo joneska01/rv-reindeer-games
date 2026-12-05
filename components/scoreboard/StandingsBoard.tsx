@@ -18,14 +18,17 @@ export function StandingsBoard({
   standings,
   title = "Standings",
   dense = false,
+  markerHoldMs = 20_000,
 }: {
   teams: TeamVM[];
   standings: StandingVM[];
   title?: string;
   dense?: boolean;
+  /** How long ▲▼ movement markers stay up after a change. */
+  markerHoldMs?: number;
 }) {
   const team = (id: string) => teams.find((t) => t.id === id);
-  const changes = useStandingChanges(standings);
+  const changes = useStandingChanges(standings, markerHoldMs);
 
   return (
     <div className="flex h-full flex-col">
