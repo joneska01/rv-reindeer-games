@@ -1,4 +1,4 @@
-import type { Game, CostumeVote } from '@/db/schema';
+import type { Game, CostumeVote, Score } from '@/db/schema';
 import type { GameRankingResult } from '@/lib/scoring';
 import type { SbActiveGame } from '@/lib/scoreboard';
 
@@ -10,15 +10,22 @@ import type { SbActiveGame } from '@/lib/scoreboard';
  *
  * "Open" mirrors `getVotingState` / `openVotingGame`: a voting game that is not
  * complete, in an edition that is not locked.
+ *
+ * Manual games in progress are withheld the same way: the room sees only who has
+ * turned in a score (`progress`, rounds done per couple, in team order), never
+ * the scores. The reveal is the host marking the game Done.
  */
 export function toSbActiveGame(
   game: Game,
   result: GameRankingResult,
   votes: Pick<CostumeVote, 'votingTeamId'>[],
   locked: boolean,
+  teamIds: string[],
+  scores: Pick<Score, 'gameId' | 'teamId'>[],
 ): SbActiveGame {
   const isVoting = game.scoreSource === 'voting';
   const votingOpen = isVoting && !locked && !game.isComplete;
+  const scoresHidden = !isVoting && !game.isComplete;
 
   return {
     id: game.id,
@@ -29,7 +36,13 @@ export function toSbActiveGame(
     numRounds: game.numRounds,
     isProvisional: result.isProvisional,
     votingOpen,
-    rankings: votingOpen
+    progress: isVoting
+      ? []
+      : teamIds.map((teamId) => ({
+          teamId,
+          roundsDone: scores.filter((s) => s.gameId === game.id && s.teamId === teamId).length,
+        })),
+    rankings: votingOpen || scoresHidden
       ? []
       : result.rankings.map((r) => ({
           teamId: r.teamId,

@@ -9,7 +9,7 @@ const standing = (teamId: string, rank: number, totalPoints: number, foulCount =
 
 const active = (id: string, over: Partial<SbActiveGame> = {}): SbActiveGame => ({
   id, name: `Game ${id}`, scoreUnit: 'pts', scoreType: 'high_wins', scoreSource: 'manual', numRounds: 1,
-  isProvisional: false, votingOpen: false, rankings: [], votedTeamIds: [], ...over,
+  isProvisional: false, votingOpen: false, rankings: [], votedTeamIds: [], progress: [], ...over,
 });
 
 const finished = (gameId: string, completedAt: string): SbLastCompleted => ({

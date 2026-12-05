@@ -15,6 +15,12 @@ export interface SbGameRank {
   isProvisional: boolean;
 }
 
+/** One couple's progress in the live game: how many rounds they have a score for. */
+export interface SbTeamProgress {
+  teamId: string;
+  roundsDone: number;
+}
+
 export interface SbActiveGame {
   id: string;
   name: string;
@@ -28,6 +34,8 @@ export interface SbActiveGame {
   rankings: SbGameRank[];
   /** For voting games: team ids that have cast a ballot. */
   votedTeamIds: string[];
+  /** Manual games: every couple's rounds done, in team order. Scores stay withheld until Done. */
+  progress: SbTeamProgress[];
 }
 
 /** The game that finished most recently, with its podium, for the TV's winner card. */
@@ -79,7 +87,14 @@ export async function buildScoreboard(): Promise<ScoreboardPayload> {
     : undefined;
   if (live) {
     const result = computeGameRankings(live, data.scores, data.votes, data.teams);
-    activeGame = toSbActiveGame(live, result, data.votes, year.isLocked);
+    activeGame = toSbActiveGame(
+      live,
+      result,
+      data.votes,
+      year.isLocked,
+      data.teams.map((t) => t.id),
+      data.scores,
+    );
   }
 
   let lastCompleted: SbLastCompleted | null = null;
