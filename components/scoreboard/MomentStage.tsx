@@ -8,6 +8,7 @@ import { fmtScore } from "@/lib/format";
 import type { Moment } from "@/lib/moments";
 import type { QueuedMoment } from "@/lib/hooks/useMoments";
 import type { TeamVM } from "@/lib/view-models";
+import { fullResultRows } from "@/lib/last-completed";
 import { ConfettiBurst } from "@/components/decor/ConfettiBurst";
 import { MEDALS } from "@/components/shared/Medal";
 import { TeamDot } from "@/components/shared/TeamDot";
@@ -35,6 +36,11 @@ export function MomentStage({
       {current?.moment.kind === "winner" && (
         <Takeover key={current.id}>
           <Winner moment={current.moment} teams={teams} />
+        </Takeover>
+      )}
+      {current?.moment.kind === "gameResults" && (
+        <Takeover key={current.id}>
+          <GameResults moment={current.moment} teams={teams} />
         </Takeover>
       )}
       {current?.moment.kind === "demerit" && (
@@ -124,6 +130,66 @@ function Winner({ moment, teams }: { moment: Of<"winner">; teams: TeamVM[] }) {
                 {fmtScore(r.combinedScore)}
                 <span className="ml-2 text-lg text-sage/70">{unit}</span>
               </span>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}
+
+/**
+ * After the top 3: every couple's result for the game that just finished, with
+ * the overall points it earned. Couples with no score close out the list. Two
+ * columns past 8 couples so 14 fit a TV without scrolling.
+ */
+function GameResults({ moment, teams }: { moment: Of<"gameResults">; teams: TeamVM[] }) {
+  const rows = fullResultRows(moment.results, teams.map((t) => t.id));
+  const twoCols = rows.length > 8;
+  return (
+    <>
+      <p className="eyebrow text-xl tracking-[0.4em]">{MOMENT_COPY.gameResults}</p>
+      <h2 className="text-gilt sign-glow mt-2 text-5xl leading-tight">{moment.name}</h2>
+
+      <ol
+        className={cn(
+          "mt-8 grid w-full gap-x-6 gap-y-2",
+          twoCols ? "max-w-6xl grid-flow-col grid-cols-2" : "max-w-3xl grid-cols-1",
+        )}
+        style={twoCols ? { gridTemplateRows: `repeat(${Math.ceil(rows.length / 2)}, auto)` } : undefined}
+      >
+        {rows.map(({ teamId, result: r }, i) => {
+          const team = teams.find((t) => t.id === teamId);
+          return (
+            <li
+              key={teamId}
+              className={cn(
+                "frame-gilt animate-rise flex items-center gap-4 rounded-card px-4 py-2",
+                r?.place === 1 ? "bg-gold/15 ring-1 ring-gold/40" : "bg-panel/70",
+                !r && "opacity-60",
+              )}
+              style={{ animationDelay: `${i * 60}ms` }}
+            >
+              <span className="w-10 text-center text-2xl leading-none" aria-label={r ? `Place ${r.place}` : "No score"}>
+                {r ? (MEDALS[r.place]?.glyph ?? <span className="nums text-xl text-sage">{r.place}</span>) : ""}
+              </span>
+              <TeamDot color={team?.color ?? "#888"} size="4" />
+              <span className="min-w-0 flex-1 truncate text-left font-body text-2xl text-cream">
+                {team?.name ?? "—"}
+              </span>
+              {r ? (
+                <>
+                  <span className="nums shrink-0 text-xl text-gilt">
+                    {fmtScore(r.combinedScore)}
+                    <span className="ml-1.5 text-sm text-sage/70">{moment.scoreUnit}</span>
+                  </span>
+                  <span className="nums w-14 shrink-0 text-right text-lg text-gold-soft">
+                    +{r.placementPoints}
+                  </span>
+                </>
+              ) : (
+                <span className="nums shrink-0 text-xl text-sage/60">—</span>
+              )}
             </li>
           );
         })}

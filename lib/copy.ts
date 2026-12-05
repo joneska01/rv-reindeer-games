@@ -74,6 +74,8 @@ export const MOMENT_COPY = {
   winner: "Game complete",
   /** The costume contest is the one game whose results stay secret until the end. */
   votesIn: "The votes are in",
+  /** After the top 3: everyone's result for the game that just finished. */
+  gameResults: "Where everyone landed",
   demerit: "Naughty List",
 } as const;
 

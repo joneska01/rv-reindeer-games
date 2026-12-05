@@ -84,7 +84,14 @@ export function ScoreboardView({
           ) : (
             <div className="grid flex-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
               <Panel className="flex flex-col">
-                <StandingsBoard teams={teams} standings={standings} title="Overall Standings" />
+                {/* 40 s, not 20: the winner + full-results cards cover the board for 28 s,
+                    and the room should still see who moved when it comes back. */}
+                <StandingsBoard
+                  teams={teams}
+                  standings={standings}
+                  title="Overall Standings"
+                  markerHoldMs={40_000}
+                />
               </Panel>
               {/* While ballots are open the panel gets a neon tube: the one loud thing on screen. */}
               <Panel

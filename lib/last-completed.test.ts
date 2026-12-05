@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pickLastCompleted, toSbLastCompleted } from '@/lib/last-completed';
+import { pickLastCompleted, toSbLastCompleted, fullResultRows } from '@/lib/last-completed';
 import type { Game } from '@/db/schema';
 import type { GameRankingResult } from '@/lib/scoring';
 
@@ -96,5 +96,18 @@ describe('toSbLastCompleted', () => {
   it('exposes only the fields the TV needs (no placement points)', () => {
     const r: GameRankingResult = { gameId: 'cc', isProvisional: false, rankings: [entry('a', 1, 17)] };
     expect(toSbLastCompleted(g, r).podium[0]).toEqual({ teamId: 'a', combinedScore: 17, place: 1, isProvisional: false });
+  });
+});
+
+describe('fullResultRows', () => {
+  const res = (teamId: string, place: number) => ({ teamId, combinedScore: 10, place, placementPoints: 30, isProvisional: false });
+
+  it('ranked couples first in result order, then unscored couples in team order', () => {
+    const rows = fullResultRows([res('c', 1), res('a', 2)], ['a', 'b', 'c', 'd']);
+    expect(rows.map((r) => [r.teamId, r.result?.place ?? null])).toEqual([['c', 1], ['a', 2], ['b', null], ['d', null]]);
+  });
+
+  it('lists every couple as unscored when nobody scored', () => {
+    expect(fullResultRows([], ['a', 'b']).map((r) => r.result)).toEqual([null, null]);
   });
 });

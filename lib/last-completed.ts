@@ -1,6 +1,6 @@
 import type { Game } from '@/db/schema';
 import type { GameRankingResult } from '@/lib/scoring';
-import type { SbLastCompleted } from '@/lib/scoreboard';
+import type { SbLastCompleted, SbGameResult } from '@/lib/scoreboard';
 
 /**
  * The game finished most recently. "Most recently" is by completion time, not
@@ -46,4 +46,22 @@ export function toSbLastCompleted(game: Game, result: GameRankingResult): SbLast
       isProvisional: r.isProvisional,
     })),
   };
+}
+
+/** One row of the full-results card: a couple and their result, or null if they never scored. */
+export interface FullResultRow {
+  teamId: string;
+  result: SbGameResult | null;
+}
+
+/**
+ * Everyone, for the full-results card: ranked couples in result order, then any
+ * couple with no score (in team order), so "everyone" really is everyone.
+ */
+export function fullResultRows(results: SbGameResult[], teamIds: string[]): FullResultRow[] {
+  const ranked = new Set(results.map((r) => r.teamId));
+  return [
+    ...results.map((r) => ({ teamId: r.teamId, result: r })),
+    ...teamIds.filter((id) => !ranked.has(id)).map((id) => ({ teamId: id, result: null })),
+  ];
 }
