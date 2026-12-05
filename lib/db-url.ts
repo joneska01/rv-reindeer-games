@@ -21,3 +21,27 @@ export function resolveDatabaseUrl(): string {
       'Run `vercel env pull .env.local` after connecting Prisma Postgres.',
   );
 }
+
+/** Prisma Postgres's direct and pooled hosts (same port, user and password). */
+const PRISMA_DIRECT_HOST = 'db.prisma.io';
+const PRISMA_POOLED_HOST = 'pooled.db.prisma.io';
+
+/**
+ * App traffic goes through Prisma's PgBouncer pooler (transaction mode), not
+ * the direct host. The direct host allows only 45 connections per database,
+ * and frozen Vercel instances keep theirs open, so a busy night ran out ("too
+ * many connections"). The pooler accepts 500 and shares a few real
+ * connections. Migrations (drizzle-kit) keep the direct URL. Any other host
+ * (e.g. a local Postgres) is returned unchanged.
+ */
+export function toPooledUrl(url: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  if (parsed.hostname !== PRISMA_DIRECT_HOST) return url;
+  parsed.hostname = PRISMA_POOLED_HOST;
+  return parsed.toString();
+}
