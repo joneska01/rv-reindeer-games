@@ -15,6 +15,7 @@ import { AnimatedNumber } from "./AnimatedNumber";
 import { BallotTracker } from "./BallotTracker";
 import { FadingLine } from "./FadingLine";
 import { VotePrompt } from "./VotePrompt";
+import { ProgressChecklist } from "./ProgressChecklist";
 
 export function NowPlaying({
   teams,
@@ -62,7 +63,7 @@ export function NowPlaying({
           {voting ? "Now Voting" : "Now Playing"}
         </p>
         <div className="flex items-center gap-1.5">
-          {game.isProvisional && <Badge tone="amber">Round 1</Badge>}
+          {!voting && game.numRounds > 1 && <Badge tone="sage">{game.numRounds} rounds</Badge>}
           <Badge tone={game.scoreType === "low_wins" ? "sage" : "gold"}>
             {voting ? "Ballots" : game.scoreType === "low_wins" ? "Low wins" : "High wins"}
           </Badge>
@@ -74,12 +75,13 @@ export function NowPlaying({
       {game.votingOpen ? (
         // The server withholds the running tally while ballots are open — QR instead.
         <VotePrompt url={voteUrl} teams={teams} votedTeamIds={game.votedTeamIds} />
+      ) : !voting ? (
+        // Manual games: the server withholds live scores too. Who's done, not how well.
+        <ProgressChecklist teams={teams} progress={game.progress} numRounds={game.numRounds} />
       ) : (
         <>
           {game.rankings.length === 0 ? (
-            <p className="font-body text-sage">
-              {voting ? "Ballots are coming in…" : "Scores coming in…"}
-            </p>
+            <p className="font-body text-sage">Ballots are coming in…</p>
           ) : (
             // Keyed by game: a different game remounts the list, so rows don't slide
             // (or scores count) across from the previous game's results.
@@ -108,9 +110,7 @@ export function NowPlaying({
                     </span>
                     <span className="nums text-lg text-gilt">
                       <AnimatedNumber value={r.combinedScore} format={fmtScore} />
-                      <span className="ml-1 text-xs text-sage/60">
-                        {voting ? "pts" : game.scoreUnit}
-                      </span>
+                      <span className="ml-1 text-xs text-sage/60">pts</span>
                     </span>
                   </motion.li>
                 );
@@ -118,9 +118,7 @@ export function NowPlaying({
             </ol>
           )}
 
-          {voting && teams.length > 0 && (
-            <BallotTracker teams={teams} votedTeamIds={game.votedTeamIds} />
-          )}
+          {teams.length > 0 && <BallotTracker teams={teams} votedTeamIds={game.votedTeamIds} />}
         </>
       )}
     </div>
