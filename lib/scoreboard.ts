@@ -5,6 +5,7 @@ import { computeGameRankings } from '@/lib/scoring';
 import { toSbActiveGame } from '@/lib/active-game';
 import { pickLastCompleted, toSbLastCompleted } from '@/lib/last-completed';
 import { toTeamVM, toStandingVM, type TeamVM, type StandingVM } from '@/lib/view-models';
+import { toGameGrid, type GameColumn } from '@/lib/game-grid';
 
 // ── Public payload types (safe to `import type` from client components) ──────
 
@@ -71,6 +72,10 @@ export interface ScoreboardPayload {
   lastCompleted?: SbLastCompleted | null;
   totalGames?: number;
   completedGames?: number;
+  /** Final Results grid: completed games in schedule order. */
+  gameColumns?: GameColumn[];
+  /** Final Results grid: teamId → gameId → placement points. */
+  gamePoints?: Record<string, Record<string, number>>;
 }
 
 /**
@@ -83,7 +88,8 @@ export async function buildScoreboard(): Promise<ScoreboardPayload> {
   if (!year) return { active: false };
 
   const data = await getLiveData(year.id);
-  const { ranked } = rankStandings(data);
+  const { leaderboard, ranked } = rankStandings(data);
+  const grid = toGameGrid(data.games, leaderboard);
 
   const teams = data.teams.map(toTeamVM);
   const standings = ranked.map(toStandingVM);
@@ -127,5 +133,7 @@ export async function buildScoreboard(): Promise<ScoreboardPayload> {
     lastCompleted,
     totalGames: data.games.length,
     completedGames: data.games.filter((g) => g.isComplete).length,
+    gameColumns: grid.columns,
+    gamePoints: grid.points,
   };
 }
