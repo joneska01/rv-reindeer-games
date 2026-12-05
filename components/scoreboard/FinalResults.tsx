@@ -62,12 +62,10 @@ export function FinalResults({
               <th className="eyebrow pb-2 text-right font-normal">Total</th>
               {gameColumns.map((g) => (
                 // Long game names wrap to two lines rather than blowing out the grid.
-                <th
-                  key={g.id}
-                  className="eyebrow line-clamp-2 px-1 pb-2 text-center font-normal leading-tight"
-                  title={g.name}
-                >
-                  {g.name}
+                // The clamp lives on an inner span: line-clamp sets display:-webkit-box,
+                // which on the <th> itself pulls it out of table layout.
+                <th key={g.id} className="eyebrow px-1 pb-2 text-center font-normal" title={g.name}>
+                  <span className="line-clamp-2 leading-tight">{g.name}</span>
                 </th>
               ))}
               <th className="eyebrow pb-2 text-center font-normal">Demerits</th>
