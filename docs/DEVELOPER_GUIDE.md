@@ -231,7 +231,7 @@ The host drives all of this from the **Awards** tab (`components/admin/ClosingCo
 | `guards.ts` | `editableYear / editableGame / editableTeam / editableFoul` — load the row **and** its edition in one query; throw 404 if missing, 423 if the edition is locked. | Every write route that edits edition data goes through one. |
 | `schemas.ts` | Shared Zod request-body schemas (games, library, teams, years). Enum values come from `db/schema.ts`. | PATCH schemas are built from default-free fields — see the comment in the file. |
 | `api.ts` | `ok()`, `fail()`, `parseBody()` (Zod), `ApiError`, `assertUnlocked()`, `toErrorResponse()`, `isUniqueViolation()` — pure response/error helpers. | No DB or `next/headers` imports, so Vitest can load it. |
-| `db.ts`, `db-url.ts` | Drizzle client + resilient connection-string resolution. | Idle connections close after 20s (`idle_timeout`): a kept-open one that had been dropped stalled a save for 61s, then `ECONNRESET`. **Pool max is 3 per instance**: frozen Vercel instances can't run that timer and keep their connections, and the role allows only 45 (see §11). Restart `npm run dev` after changing these options (the client is cached across hot reloads). |
+| `db.ts`, `db-url.ts` | Drizzle client + resilient connection-string resolution. | Idle connections close after 20s (`idle_timeout`): a kept-open one that had been dropped stalled a save for 61s, then `ECONNRESET`. **App traffic goes through Prisma's pooler** (`toPooledUrl` rewrites `db.prisma.io` → `pooled.db.prisma.io`, with `prepare: false`); drizzle-kit migrations stay on the direct host. Pool max is 3 per instance as a second guard (see §11). Restart `npm run dev` after changing these options (the client is cached across hot reloads). |
 | `copy.ts` | Centralized witty copy: intermission lines, Up Next quips, demerit toasts, ballot confirmations, the "Naughty List". | The voice rule is in the file header. Each list rotates, so adding or cutting a line is a one-line change; `copy.test.ts` guards against duplicates and lines that are too long. |
 | `ballot.ts` | The tap-to-rank rules: `tapTeam` (tap picks, tap again undoes), `rankOf`, `toBallotPicks`, `RANK_POINTS`. | Pure. Unit-tested. Three "slots", so undoing a pick leaves the others where they were. `RANK_POINTS` must match `aggregateVotePoints` in `scoring.ts`. |
 | `cn.ts` | `cn(...)` — merge Tailwind class strings. | Plain joiner, **not** tailwind-merge: never pass two conflicting utilities (`h-10` + `h-9`); CSS order decides and it's fragile. |
@@ -349,16 +349,27 @@ pick it up automatically. UI labels live in `lib/scoring-kinds.ts`.
   pseudo-random (`components/decor/seeded.ts`, `Math.sin` rounded to 6 decimals) so
   server and browser render identical inline styles. Don't introduce
   `Math.random()`/`Date.now()` during render.
-- **⚠️ The database allows only 45 connections, and frozen instances hoard them.** The
-  role's limit is 45 (`rolconnlimit`). On Vercel, an instance is frozen between requests,
-  so postgres-js's 20s `idle_timeout` can't fire and the instance keeps every connection
-  it opened (we saw 20 sit idle for 7+ minutes). With a pool of 10, a few instances (a
-  night of deploys plus the TV, phones and a dev server) hit the cap and pages failed with
-  `too many connections for role` ("This page couldn't load" on the Live console). Hence
-  **`max: 3`** in `lib/db.ts`. Vercel's `attachDatabasePool` would fix this properly, but it
-  supports `pg`, not postgres-js. To see who holds connections, query `pg_stat_activity` for
-  the current user with a one-connection client. Diagnose a 500 with
-  `vercel logs --since 30m --query 'level:error'`.
+- **⚠️ App traffic must go through the pooler: the direct host allows only 45 connections.**
+  On Vercel an instance is frozen between requests, so postgres-js's 20s `idle_timeout`
+  can't fire and the instance keeps every connection it opened (we saw 20 to 34 sit idle
+  for minutes). Open tabs also stay pinned to the deployment they loaded, so a night of
+  deploys leaves several old instances alive. On Dec 4, 2026 that hit Prisma Postgres's
+  **45 direct connections per database** and the Live console failed with
+  `too many connections for role` ("This page couldn't load"). Two fixes:
+  - **`lib/db.ts` connects through Prisma's PgBouncer pooler** (`pooled.db.prisma.io`, transaction
+    mode; 500 client connections on our plan, sharing a few real ones). `toPooledUrl` in
+    `lib/db-url.ts` rewrites the host, so the env vars stay the same. Transaction mode needs
+    **`prepare: false`** and rules out session features (`SET`, LISTEN/NOTIFY, advisory
+    locks, temp tables). We use none, and `db.transaction()` is fine. **drizzle-kit
+    migrations stay on the direct host** (`drizzle.config.ts` uses `resolveDatabaseUrl()`).
+    Proof: 60 pooled clients held open at once all worked, while real connections went 7 → 11.
+  - **Pool `max: 3`** per instance as a second guard.
+  Vercel's `attachDatabasePool` would also help, but it supports `pg`, not postgres-js.
+  **To diagnose:** `vercel logs --since 30m --query 'level:error'`, then count
+  `pg_stat_activity` for the current user with a one-connection client on the direct host.
+  **To clear a stuck cap:** connect directly (retry until a slot frees) and
+  `pg_terminate_backend` the app's own idle connections. **Don't burst-test production**
+  (that spins up new instances).
 - **Don't run DB scripts while `npm run dev` is up.** The dev server holds up to 3
   connections too, and so does each script. Stop the dev server first, or drive the change
   through the app's own admin API instead. Don't leave a dev server running on event night.
