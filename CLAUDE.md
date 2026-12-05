@@ -25,6 +25,8 @@ Copy `.env.local.example` to `.env.local` and fill in:
 | `SESSION_SECRET` | Yes | 32+ char string for iron-session encryption |
 | `NEXT_PUBLIC_APP_NAME` | No | Display name (default: "RV Reindeer Games") |
 | `NEXT_PUBLIC_POLL_INTERVAL_MS` | No | Scoreboard poll interval in ms (default: 8000) |
+| `RESEND_API_KEY` | No | Resend key (sending access) for the costume-results email; unset = no email |
+| `RESULTS_EMAIL_TO` | No | Where the costume-results email goes — must be the Resend account's login email |
 
 ## Key Architecture Decisions
 

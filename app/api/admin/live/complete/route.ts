@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { after } from 'next/server';
 import { adminRoute } from '@/lib/admin-route';
 import { ok, parseBody } from '@/lib/api';
 import { db } from '@/lib/db';
@@ -7,6 +8,7 @@ import { eq } from 'drizzle-orm';
 import { editableGame } from '@/lib/guards';
 import { uuid } from '@/lib/schemas';
 import { dropsCurtain } from '@/lib/curtain';
+import { emailCostumeResults } from '@/lib/email';
 
 const schema = z.object({
   gameId: uuid,
@@ -22,13 +24,17 @@ const schema = z.object({
  * curtain (drumroll), so the final standings aren't revealed on the split
  * scoreboard before the host's podium reveal. The edition stays unlocked, so a
  * score can still be fixed before Finish & Lock.
+ *
+ * Completing a voting game (the costume contest) also emails the host the
+ * costume results to read off, after the response is sent: a slow or failed
+ * email never delays or breaks Done.
  */
 export const POST = adminRoute(async (req) => {
   const parsed = await parseBody(req, schema);
   if (parsed.response) return parsed.response;
   const { gameId, complete } = parsed.data;
 
-  const { year } = await editableGame(gameId);
+  const { game, year } = await editableGame(gameId);
 
   const updated = await db.transaction(async (tx) => {
     const yearGames = await tx
@@ -53,5 +59,13 @@ export const POST = adminRoute(async (req) => {
     }
     return row;
   });
+
+  if (complete && !game.isComplete && game.scoreSource === 'voting') {
+    after(() =>
+      emailCostumeResults(updated, year).catch((err) =>
+        console.error('[email] costume results failed:', err),
+      ),
+    );
+  }
   return ok(updated);
 });

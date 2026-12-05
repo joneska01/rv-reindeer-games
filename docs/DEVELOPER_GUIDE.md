@@ -58,7 +58,8 @@ npx tsx scripts/seed.ts    # seed the shared game library (idempotent)
 
 Environment variables (full list in `.env.local.example`): `DATABASE_URL`,
 `ADMIN_PASSWORD`, `SESSION_SECRET` are required; a few `NEXT_PUBLIC_*` tune
-display names and poll intervals.
+display names and poll intervals. Optional `RESEND_API_KEY` + `RESULTS_EMAIL_TO` turn on the
+costume-results email (see §6); leave them unset locally and it just logs "skipped".
 
 ## 4. The big picture
 
@@ -187,6 +188,17 @@ active & has_started & display_mode:
   Because the TV is on the podium, that game's winner card (the costume "votes are
   in" moment) does not play. To get back to the split view, use **Split Scoreboard**
   on the Awards tab.
+- **Costume results by email.** Because the winner card doesn't play, Done on a voting
+  game also emails the host the costume places (ties marked, ballots in) to read off.
+  It runs in `after()` from `next/server`, *after* the response, so a slow or failed
+  send never delays or breaks Done; failures only log `[email] costume results failed`.
+  Only on the open → done step. `lib/costume-email.ts` builds the message (pure,
+  unit-tested); `lib/email.ts` ranks with `computeGameRankings` and POSTs to Resend's
+  REST API (no SDK). Sender is Resend's shared `onboarding@resend.dev`, which **only
+  delivers to the Resend account's own login email**: that is `RESULTS_EMAIL_TO`. To
+  send anywhere else, verify a domain in Resend and change `from`. Env vars live in
+  Vercel (Production + Preview; the key is marked Sensitive) and in `.env.local`.
+  Test editions send too, with `[TEST]` in the subject.
 - **Finish & Lock** (`/api/admin/live/finish`) freezes editing and drops the TV to
   `podium` + `podium_state: hidden` (the drumroll) — deliberately NOT the final
   standings, so the host runs the reveal without spoilers.
@@ -205,6 +217,8 @@ The host drives all of this from the **Awards** tab (`components/admin/ClosingCo
 | `last-completed.ts` | `pickLastCompleted(games)` + `toSbLastCompleted(game, result)` — the game finished most recently and its podium, for the winner card. | Pure. Unit-tested. By completion time, not sort order. |
 | `format.ts` | `fmtScore(n)` — whole numbers whole, otherwise up to 2 decimals, no float noise. | Shared by the live panel and the winner card. |
 | `standings-diff.ts` | `diffStandings(prev, next)` — who moved, scored, or took a demerit between two looks at the standings. | Pure. Unit-tested. Drives the ▲▼ markers; the "big moments" will reuse it. Returns nothing on first load, and a team's very first ranking isn't a move. |
+| `costume-email.ts` | `buildCostumeResultsEmail(input)`: subject, HTML and text for the costume-results email. | Pure. Unit-tested. Escapes team names. |
+| `email.ts` | `sendHostEmail()` (Resend REST call) + `emailCostumeResults(game, year)`. | Server-only. Skips with a warning when the env vars are unset. |
 | `curtain.ts` | `dropsCurtain(games, gameId)`: does marking this game Done finish the edition's last open game (so the TV drops to the curtain)? | Pure. Unit-tested. Only the open → done step counts. |
 | `active-game.ts` | `toSbActiveGame()` — shapes the live game for the TV and **withholds the costume tally while voting is open**. | Pure. Unit-tested. The one place that decides what the TV may see of an open vote. |
 | `vote-url.ts` | `buildVoteUrl(host, proto)` — the address the TV's QR code points at, from the request headers. | Pure. Unit-tested. Rejects anything that isn't a plain `host[:port]`. |
