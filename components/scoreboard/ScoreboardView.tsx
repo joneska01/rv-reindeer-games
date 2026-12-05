@@ -80,7 +80,13 @@ export function ScoreboardView({
           {mode === "podium" ? (
             <PodiumStage teams={teams} standings={standings} podiumState={data.podiumState ?? "hidden"} />
           ) : mode === "final_results" ? (
-            <FinalResults teams={teams} standings={standings} year={data.year} />
+            <FinalResults
+              teams={teams}
+              standings={standings}
+              year={data.year}
+              gameColumns={data.gameColumns}
+              gamePoints={data.gamePoints}
+            />
           ) : (
             <div className="grid flex-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
               <Panel className="flex flex-col">
