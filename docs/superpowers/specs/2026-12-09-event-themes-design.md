@@ -65,6 +65,17 @@ The host picks the theme **when creating an event** and gives each event a **cus
 
 ## 4. Design
 
+### 4.0 Development database (Phase 0)
+
+Today local dev, Vercel Preview and Production share one Prisma Postgres DB. Every schema change and theme test touches the live site. Phase 0 splits them:
+
+- A **second Prisma Postgres database** (`rv-reindeer-games-dev`), created via the Vercel Marketplace and connected to the **Development and Preview** environments only. The existing database is scoped to **Production** only. Same variable name, different value per environment.
+- `vercel env pull .env.local` points local dev at the dev DB. Run migrations `0000`–`0002` there, then seed the game library (`npm run seed`) plus a one-time copy of the production data (`pg_dump` → `pg_restore`; needs `brew install libpq`, explained to Katie first).
+- **Production migrations become explicit:** a `db:migrate:prod` script loads a git-ignored `.env.production.local` (from `vercel env pull --environment=production`). It prints the target DB host and requires typing `prod` before running. `drizzle.config.ts` reads the env file path from a variable instead of hard-coding `.env.local`.
+- **Test events stay a production feature** (Katie's dress rehearsals on the real TV and phones). They're just no longer how code gets tested.
+- **Guardrail from the Neon incident:** after re-scoping, verify the live site with a few sequential requests (no bursts) and confirm Production resolves to `db.prisma.io` via the existing prefixed variable.
+- Docs: DEPLOY.md, Developer Guide, CLAUDE.md (env table, "migrations applied manually" now means dev first, prod at merge).
+
 ### 4.1 Data model (Phase 1)
 
 `years` table (DB name unchanged; "Event" in the UI and in new code comments):
@@ -167,6 +178,7 @@ Each phase ends in its own PR to `main`, a Developer Guide update, and a checkpo
 
 | # | Phase | Ships | Proof |
 |---|---|---|---|
+| 0 | **Development database** | Second Prisma DB for Development + Preview, `db:migrate:prod` script, docs | Local app runs against the dev DB with copied data; live site still loads from the production DB |
 | 1 | **Named events + team wording** | Migration (name, theme, drop unique year). Create/edit form with Name, Year, Theme (one option for now). Event name shown on TV welcome screen, ballot, email subject, admin. "Couple" → "team". | Migration applied locally; Vitest green; screenshots of the create form and TV welcome screen |
 | 2 | **Theme engine (no visual change)** | Registry, semantic tokens, copy and decorations moved into the After Hours pack, `data-theme`, ThemeProvider, TV re-theme on event switch | Before/after screenshots of home, TV (all modes), ballot and admin look identical; tests green |
 | 3 | **Christmas Family** | Palette + copy pack + guardrail test | Screenshots; guardrail test green |
@@ -177,7 +189,7 @@ Phases 3 and 4 depend only on Phase 2 and could swap order.
 
 ## 6. Constraints
 
-- Shared Prisma DB for local and prod. Migrations are applied manually. Don't switch the active event or theme on a real edition while testing; use a test event (see memory notes on rehearsal etiquette).
+- Until Phase 0 lands, local and prod share one Prisma DB. Don't switch the active event or theme on a real event while testing. After Phase 0, all development and verification happens on the dev DB; production changes only via `db:migrate:prod` at merge.
 - No burst traffic against production when verifying.
 - Don't run `npm run build` while the dev server is running.
 - The scoring engine (`lib/scoring.ts`) is untouched by every phase.
