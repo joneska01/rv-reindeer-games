@@ -64,7 +64,7 @@ export function capQueue<T>(queue: T[], playing: boolean, max = MAX_QUEUE): T[] 
  * costume contest) gets the winner card only: its full ballot points stay private.
  *
  * Quiet by design: nothing on first load (a refreshed TV must not replay the
- * night), nothing across editions, and nothing while the TV is on the podium or
+ * night), nothing across events, and nothing while the TV is on the podium or
  * final results.
  */
 export function detectMoments(
@@ -72,7 +72,8 @@ export function detectMoments(
   next: ScoreboardPayload,
 ): Moment[] {
   if (!prev || !prev.active || !next.active) return [];
-  if (prev.year !== next.year) return [];
+  // Compare the event's id, not its year: several events can share a year.
+  if (prev.yearId !== next.yearId) return [];
   if ((next.displayMode ?? 'scoreboard') !== 'scoreboard') return [];
 
   const moments: Moment[] = [];

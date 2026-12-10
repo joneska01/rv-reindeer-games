@@ -60,6 +60,8 @@ export interface SbLastCompleted {
 
 export interface ScoreboardPayload {
   active: boolean;
+  /** The active event's id: what tells two events apart (years can repeat). */
+  yearId?: string;
   year?: number;
   /** The event's custom name (e.g. "Reindeer Games 2027"). */
   eventName?: string;
@@ -123,6 +125,7 @@ export async function buildScoreboard(): Promise<ScoreboardPayload> {
 
   return {
     active: true,
+    yearId: year.id,
     year: year.year,
     eventName: year.name,
     isTest: year.isTest,

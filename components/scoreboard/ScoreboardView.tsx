@@ -167,7 +167,8 @@ function Header({
         </div>
         <div className="min-w-0">
           <p className="eyebrow nums">{year}</p>
-          <p className="text-gilt max-w-[44ch] truncate font-display text-xl leading-tight" title={eventName}>
+          {/* Up to 60 characters, shown in full (a TV has no hover): wraps to two lines at most. */}
+          <p className="text-gilt max-w-[62ch] text-balance font-display text-xl leading-tight">
             {eventName}
           </p>
         </div>
