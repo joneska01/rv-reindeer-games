@@ -1,7 +1,7 @@
 /**
  * The rules of the tap-to-rank costume ballot, kept apart from the screen so they
  * are unit tested. A ballot is three "slots" (1st, 2nd, 3rd), each empty or holding
- * a couple's id.
+ * a team's id.
  *
  * Why slots rather than an ordered list: undoing someone's 1st pick leaves 2nd and
  * 3rd exactly where they were, and the next tap refills the empty place. A list
@@ -18,8 +18,8 @@ export const EMPTY_SLOTS: Slots = [null, null, null];
 export const RANK_POINTS = [10, 7, 5] as const;
 
 /**
- * A tap on a couple. Unpicked → takes the best empty place. Picked → un-picks it.
- * If all three places are taken, tapping a new couple does nothing (they have to
+ * A tap on a team. Unpicked → takes the best empty place. Picked → un-picks it.
+ * If all three places are taken, tapping a new team does nothing (they have to
  * un-pick one first). Returns a new array; never mutates.
  */
 export function tapTeam(slots: Slots, teamId: string): Slots {
@@ -34,7 +34,7 @@ export function tapTeam(slots: Slots, teamId: string): Slots {
   return next;
 }
 
-/** 1, 2 or 3 if this couple is picked, otherwise null. */
+/** 1, 2 or 3 if this team is picked, otherwise null. */
 export function rankOf(slots: Slots, teamId: string): 1 | 2 | 3 | null {
   const at = slots.indexOf(teamId);
   return at === -1 ? null : ((at + 1) as 1 | 2 | 3);

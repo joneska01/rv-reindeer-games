@@ -26,7 +26,7 @@ export function CostumeMonitor({
 
   const hasVoted = (id: string) => tally.votedTeamIds.includes(id);
   const pending = teams.filter((t) => !hasVoted(t.id)).length;
-  // Couples who still need to vote come first so stragglers are obvious.
+  // Teams that still need to vote come first so stragglers are obvious.
   const roster = [...teams].sort(
     (a, b) => Number(hasVoted(a.id)) - Number(hasVoted(b.id)),
   );
@@ -50,7 +50,7 @@ export function CostumeMonitor({
         />
       </div>
       <p className="mt-2 text-xs text-sage/60">
-        Couples vote at <span className="text-gold-soft">/vote</span>. 10 / 7 / 5 points
+        Teams vote at <span className="text-gold-soft">/vote</span>. 10 / 7 / 5 points
         for each ballot&rsquo;s 1st / 2nd / 3rd. &ldquo;Mark Done&rdquo; closes voting and
         folds the result into the standings.
       </p>

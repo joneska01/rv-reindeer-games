@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
 
   const picks = [v.firstPlaceTeamId, v.secondPlaceTeamId, v.thirdPlaceTeamId];
   if (new Set(picks).size !== 3) {
-    return fail('Pick three different couples for 1st, 2nd, and 3rd.', 422);
+    return fail('Pick three different teams for 1st, 2nd, and 3rd.', 422);
   }
 
   // Every referenced team must belong to this edition.
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
   const roster = await db.select({ id: teams.id }).from(teams).where(eq(teams.yearId, year.id));
   const valid = new Set(roster.map((r) => r.id));
   for (const id of ids) {
-    if (!valid.has(id)) return fail('Unknown couple on the ballot.', 422);
+    if (!valid.has(id)) return fail('Unknown team on the ballot.', 422);
   }
 
   const existing = await db

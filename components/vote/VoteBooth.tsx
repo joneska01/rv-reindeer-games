@@ -105,9 +105,9 @@ export function VoteBooth({
       {error && <ErrorNote className="mb-4">{error}</ErrorNote>}
 
       <label className="mb-5 block">
-        <span className="eyebrow mb-1.5 block">Which couple are you?</span>
+        <span className="eyebrow mb-1.5 block">Which team are you?</span>
         <Select tall value={voter} onChange={(e) => setVoter(e.target.value)} className="w-full">
-          <option value="">— choose your couple —</option>
+          <option value="">— choose your team —</option>
           {teams.map((t) => (
             <option key={t.id} value={t.id}>{t.name}</option>
           ))}
@@ -166,7 +166,7 @@ export function VoteBooth({
           ))}
         </ol>
         <Button variant="gold" size="lg" className="w-full" disabled={!ready || busy} onClick={submit}>
-          {busy ? "Casting…" : !voter ? "Choose your couple first" : "Cast Ballot"}
+          {busy ? "Casting…" : !voter ? "Choose your team first" : "Cast Ballot"}
         </Button>
       </div>
     </Shell>

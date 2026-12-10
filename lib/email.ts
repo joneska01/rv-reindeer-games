@@ -49,7 +49,7 @@ export async function emailCostumeResults(game: Game, year: Year): Promise<void>
       gameName: game.name,
       rows: rankings.map((r) => ({
         place: r.place,
-        teamName: nameOf.get(r.teamId) ?? 'Unknown couple',
+        teamName: nameOf.get(r.teamId) ?? 'Unknown team',
         votePoints: r.combinedScore,
       })),
       ballotsIn: new Set(data.votes.map((v) => v.votingTeamId)).size,

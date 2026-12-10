@@ -12,7 +12,7 @@ import type { SbActiveGame } from '@/lib/scoreboard';
  * complete, in an edition that is not locked.
  *
  * Manual games in progress are withheld the same way: the room sees only who has
- * turned in a score (`progress`, rounds done per couple, in team order), never
+ * turned in a score (`progress`, rounds done per team, in team order), never
  * the scores. The reveal is the host marking the game Done.
  */
 export function toSbActiveGame(
