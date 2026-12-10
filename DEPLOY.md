@@ -33,6 +33,11 @@ vercel env pull .env.production.local --environment=production
 ```
 
 Run it before/at merge. Old deployed code ignores new columns, so applying early is safe.
+Take a backup of the live DB first, saved outside the repo (e.g. `~/Backups/rv-reindeer-games/`). `PROD_URL` is the `rv_reindeer_games_DATABASE_URL` value in `.env.production.local`; Claude can run this without printing it:
+
+```bash
+/opt/homebrew/opt/libpq/bin/pg_dump --format=custom --no-owner --dbname "$PROD_URL" --file prod-before-<migration>.dump
+```
 
 > ⚠️ Never run plain `vercel env pull .env.local`: Development has no `SESSION_SECRET`,
 > so it would wipe yours. To refresh the `DEV_` lines, pull to a temp file and copy
@@ -42,9 +47,7 @@ Run it before/at merge. Old deployed code ignores new columns, so applying early
 
 The dev DB was seeded with a one-time copy of production (Dec 9, 2026; production
 opened read-only). To refresh it later: empty the dev tables (or recreate the dev
-DB), run `npm run db:migrate`, then copy again. The local `pg_dump` is v14 and the
-server is v17, so either `brew install libpq` (newer pg_dump) or ask Claude for the
-copy script.
+DB), run `npm run db:migrate`, then copy again. Use the newer tools from `libpq` (installed Dec 9, 2026, not on PATH, so call them by full path), e.g. `/opt/homebrew/opt/libpq/bin/pg_dump`. The plain `pg_dump` on PATH is v14 and refuses the v17 server.
 
 ---
 
