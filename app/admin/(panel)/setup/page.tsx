@@ -8,7 +8,9 @@ export default async function SetupPage() {
   const years = await listYearsWithCounts();
   const rows: YearRow[] = years.map((y) => ({
     id: y.id,
+    name: y.name,
     year: y.year,
+    theme: y.theme,
     isActive: y.isActive,
     isLocked: y.isLocked,
     isTest: y.isTest,
@@ -20,12 +22,12 @@ export default async function SetupPage() {
     <div className="space-y-8">
       <SectionHeading
         eyebrow="Setup Mode"
-        title="Years &amp; Editions"
+        title="Events"
       />
       <p className="-mt-4 max-w-2xl text-sm text-sage">
-        Each edition of the Games is a year. Create one, optionally copying last
-        year&rsquo;s teams, then open it to manage teams and games. Use 9999 for a
-        test run you can safely delete.
+        Each event has a name, a year and a theme. Create one, optionally copying the
+        teams from a past event, then open it to manage teams and games. Tick
+        &ldquo;test run&rdquo; for a rehearsal you can safely delete.
       </p>
       <YearManager years={rows} />
     </div>

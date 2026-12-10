@@ -4,13 +4,13 @@ import { useApi } from "@/lib/hooks/useApi";
 import { Panel } from "@/components/shared/Panel";
 import { Button } from "@/components/shared/Button";
 
-export function ResetEditionButton({ yearId, year }: { yearId: string; year: number }) {
+export function ResetEditionButton({ yearId, name }: { yearId: string; name: string }) {
   const { call, busy, error } = useApi();
 
   async function reset() {
     if (
       !confirm(
-        `Reset test edition ${year}? This clears all scores, costume votes, and party fouls and marks every game incomplete. Teams and games are kept. This cannot be undone.`,
+        `Reset test event "${name}"? This clears all scores, costume votes, and party fouls and marks every game incomplete. Teams and games are kept. This cannot be undone.`,
       )
     )
       return;

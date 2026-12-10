@@ -84,7 +84,7 @@ export default async function LivePage() {
           title="Run the Event"
           trailing={
             <div className="flex items-center gap-2">
-              <Badge tone="gold">{active.year}</Badge>
+              <Badge tone="gold">{active.name}</Badge>
               {active.isTest && <Badge tone="amber">Test</Badge>}
               {active.isLocked && <Badge tone="cranberry">Locked</Badge>}
             </div>

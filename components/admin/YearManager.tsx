@@ -8,10 +8,13 @@ import { Button, buttonClass } from "@/components/shared/Button";
 import { cn } from "@/lib/cn";
 import { ErrorNote } from "@/components/shared/ErrorNote";
 import { Input, Select } from "@/components/shared/Input";
+import { THEME_KEYS, THEME_LABELS, DEFAULT_THEME, resolveThemeKey } from "@/lib/themes/keys";
 
 export interface YearRow {
   id: string;
+  name: string;
   year: number;
+  theme: string;
   isActive: boolean;
   isLocked: boolean;
   isTest: boolean;
@@ -23,26 +26,34 @@ export function YearManager({ years }: { years: YearRow[] }) {
   const { call, busy, error, setError } = useApi();
 
   // Create form
+  const [name, setName] = useState("");
   const [yearNum, setYearNum] = useState("");
+  const [theme, setTheme] = useState<string>(DEFAULT_THEME);
   const [isTest, setIsTest] = useState(false);
   const [copyFrom, setCopyFrom] = useState("");
   const [creating, setCreating] = useState(false);
 
   async function createYear(e: React.FormEvent) {
     e.preventDefault();
+    if (!name.trim()) {
+      setError("Give the event a name.");
+      return;
+    }
     const n = Number(yearNum);
     if (!Number.isInteger(n) || n < 2000 || n > 9999) {
-      setError("Enter a year between 2000 and 9999 (use 9999 for test runs).");
+      setError("Enter a year between 2000 and 9999.");
       return;
     }
     setCreating(true);
     const okRes = await call(
       "/api/admin/years",
-      jsonInit("POST", { year: n, isTest, copyTeamsFromYearId: copyFrom || undefined }),
+      jsonInit("POST", { name: name.trim(), year: n, theme, isTest, copyTeamsFromYearId: copyFrom || undefined }),
     );
     setCreating(false);
     if (okRes) {
+      setName("");
       setYearNum("");
+      setTheme(DEFAULT_THEME);
       setIsTest(false);
       setCopyFrom("");
     }
@@ -55,7 +66,7 @@ export function YearManager({ years }: { years: YearRow[] }) {
   async function deleteYear(row: YearRow) {
     if (
       !confirm(
-        `Permanently delete Year ${row.year} and all its teams, games, scores, votes, and fouls? This cannot be undone.`,
+        `Permanently delete "${row.name}" and all its teams, games, scores, votes, and fouls? This cannot be undone.`,
       )
     )
       return;
@@ -74,6 +85,19 @@ export function YearManager({ years }: { years: YearRow[] }) {
       <Panel>
         <form onSubmit={createYear} className="flex flex-wrap items-end gap-4">
           <label className="flex flex-col gap-1.5">
+            <span className="eyebrow">Event name</span>
+            <Input
+              tall
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Reindeer Games 2027"
+              maxLength={60}
+              required
+              className="w-64"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5">
             <span className="eyebrow">Year</span>
             <Input
               tall
@@ -86,17 +110,28 @@ export function YearManager({ years }: { years: YearRow[] }) {
           </label>
 
           <label className="flex flex-col gap-1.5">
+            <span className="eyebrow">Theme</span>
+            <Select tall value={theme} onChange={(e) => setTheme(e.target.value)} className="w-56">
+              {THEME_KEYS.map((k) => (
+                <option key={k} value={k}>
+                  {THEME_LABELS[k]}
+                </option>
+              ))}
+            </Select>
+          </label>
+
+          <label className="flex flex-col gap-1.5">
             <span className="eyebrow">Copy teams from</span>
             <Select
               tall
               value={copyFrom}
               onChange={(e) => setCopyFrom(e.target.value)}
-              className="w-44"
+              className="w-56"
             >
               <option value="">— none —</option>
               {years.map((y) => (
                 <option key={y.id} value={y.id}>
-                  {y.year}
+                  {y.name} · {y.year}
                 </option>
               ))}
             </Select>
@@ -113,7 +148,7 @@ export function YearManager({ years }: { years: YearRow[] }) {
           </label>
 
           <Button type="submit" disabled={creating} variant="gold">
-            {creating ? "Creating…" : "Create Year"}
+            {creating ? "Creating…" : "Create Event"}
           </Button>
         </form>
       </Panel>
@@ -121,7 +156,7 @@ export function YearManager({ years }: { years: YearRow[] }) {
       {/* List */}
       <div className="space-y-3">
         {years.length === 0 && (
-          <p className="text-sm italic text-sage/70">No years yet. Create the first one above.</p>
+          <p className="text-sm italic text-sage/70">No events yet. Create the first one above.</p>
         )}
         {years.map((y) => (
           <div
@@ -131,8 +166,13 @@ export function YearManager({ years }: { years: YearRow[] }) {
               y.isTest ? "border-amber/50 bg-amber/5" : "bg-panel/60",
             )}
           >
-            <div className="flex items-center gap-4">
-              <span className="nums text-2xl text-gilt">{y.year}</span>
+            <div className="flex flex-wrap items-center gap-4">
+              <div>
+                <p className="text-gilt font-display text-xl leading-tight">{y.name}</p>
+                <p className="text-xs text-sage/70">
+                  <span className="nums">{y.year}</span> · {THEME_LABELS[resolveThemeKey(y.theme)]}
+                </p>
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {y.isActive && <Badge tone="gold">Active</Badge>}
                 {y.isLocked && <Badge tone="cranberry">Locked</Badge>}
