@@ -458,11 +458,14 @@ pick it up automatically. UI labels live in `lib/scoring-kinds.ts`.
 
 ## 12. Deploy & database
 
-Full steps in **`DEPLOY.md`**. In short: production deploys from `main` on Vercel;
-local dev and production currently share one Postgres database; **migrations are
-applied manually** with `drizzle-kit migrate` (Vercel does not run them). Apply a
-migration to the DB before/at merge — old deployed code ignores new columns, so
-adding one early is safe.
+Full steps in **`DEPLOY.md`**. In short: production deploys from `main` on Vercel.
+There are two Prisma Postgres databases: the **live** one (Production only) and a
+**dev** one (Preview + Development, `DEV_*` env vars, what `.env.local` points at).
+**Migrations are applied manually** (Vercel does not run them): `npm run db:migrate`
+for dev while building, then `npm run db:migrate:prod` (reads `.env.production.local`,
+asks you to type `prod`) before/at merge. Old deployed code ignores new columns, so
+applying early is safe. Never `vercel env pull .env.local` (it would drop
+`SESSION_SECRET`, which only exists in Production and your `.env.local`).
 
 ---
 

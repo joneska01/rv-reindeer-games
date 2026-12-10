@@ -9,7 +9,8 @@ npm run dev           # Start development server (localhost:3000)
 npm run build         # Production build
 npm run lint          # ESLint
 npx drizzle-kit generate   # Generate migration from schema changes
-npx drizzle-kit migrate    # Apply pending migrations
+npm run db:migrate         # Apply pending migrations to the DEV database (.env.local)
+npm run db:migrate:prod    # Apply to PRODUCTION (reads .env.production.local, type "prod")
 npx tsx scripts/seed.ts    # Seed shared game library, idempotent (NOT historical years)
 npx vitest                 # Run unit tests (scoring engine + museum fixtures)
 ```
@@ -20,7 +21,7 @@ Copy `.env.local.example` to `.env.local` and fill in:
 
 | Variable | Required | Description |
 |---|---|---|
-| `DATABASE_URL` | Yes | PostgreSQL connection string |
+| `DATABASE_URL` | Yes | PostgreSQL connection string. Any `*_DATABASE_URL` works (`lib/db-url.ts`): Production has `rv_reindeer_games_*` (live DB), Preview + Development have `DEV_*` (dev DB). Never `vercel env pull .env.local`: it drops `SESSION_SECRET`. |
 | `ADMIN_PASSWORD` | Yes | Single password for admin panel |
 | `SESSION_SECRET` | Yes | 32+ char string for iron-session encryption |
 | `NEXT_PUBLIC_APP_NAME` | No | Display name (default: "RV Reindeer Games") |

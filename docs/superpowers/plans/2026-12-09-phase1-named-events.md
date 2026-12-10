@@ -21,7 +21,7 @@
 - TV welcome screen reads **"Welcome to {event name}"**.
 - All UI labels, prompts, API errors and email fallbacks say "team(s)", not "couple(s)". After Hours **quips** about spouses/couples in `lib/copy.ts` `IDLE_LINES`/`UP_NEXT_TAGS` stay as-is.
 - Out of scope for Phase 1: `NEXT_PUBLIC_APP_NAME`, "RV" crest, page `<title>`s, colors, decor (all Phase 2).
-- Shared DB: local and prod use one Prisma database. **Ask Katie before applying the migration.** Never run `npm run build` while her dev server runs.
+- Databases (Phase 0): build and verify against the **dev** DB (`npm run db:migrate`, `.env.local`). Production gets the migration only via `npm run db:migrate:prod`, at merge, with Katie's go-ahead. Never run `npm run build` while her dev server runs.
 
 ## Review Focus
 
@@ -95,8 +95,8 @@ ALTER TABLE "years" ADD COLUMN "name" text;--> statement-breakpoint
 UPDATE "years" SET "name" = 'Reindeer Games ' || "year";--> statement-breakpoint
 ALTER TABLE "years" ALTER COLUMN "name" SET NOT NULL;
 ```
-- [ ] **Step 4: Stop and ask Katie** before applying: "The migration adds `name` and `theme` to the shared (production) DB. Old production code can still read events but can't *create* one until this branch deploys. OK to apply now?"
-- [ ] **Step 5: After her yes, run `npx drizzle-kit migrate`.** Verify with a read-only query (`select year, name, theme from years order by year`): every row has `Reindeer Games {year}` and `christmas-after-hours`.
+- [ ] **Step 4: Run `npm run db:migrate`** (dev DB). Verify with a read-only query (`select year, name, theme from years order by year`): every row has `Reindeer Games {year}` and `christmas-after-hours`.
+- [ ] **Step 5: Production is not touched here.** It's migrated in Task 7 with `npm run db:migrate:prod`, after Katie's go-ahead.
 - [ ] **Step 6: Run `npx tsc --noEmit`.** Expected: errors only where code inserts a `years` row without `name` (fixed in Task 3). Note them, don't fix here.
 - [ ] **Step 7: Commit** `feat(db): events get a name and theme; year no longer unique`.
 
@@ -114,7 +114,7 @@ ALTER TABLE "years" ALTER COLUMN "name" SET NOT NULL;
 - [ ] **Step 3: `lib/years.ts`.** Order by `desc(years.year), desc(years.createdAt)`.
 - [ ] **Step 4: Fix every remaining `tsc` error from Task 2** (seed scripts insert `name: \`Reindeer Games ${year}\``).
 - [ ] **Step 5: Run `npx tsc --noEmit && npx vitest run && npm run lint`.** Expected: clean.
-- [ ] **Step 6: Verify (Review Focus #2)** against the local dev server, logged in via a minted session cookie (never the password). Create two **test** events in year 9999 with different names: both return 201. PATCH one with `{ name }` only: only `name` changes. Delete both test events afterward. Don't touch the active event.
+- [ ] **Step 6: Verify (Review Focus #2)** against the local dev server (dev DB), logged in via a minted session cookie (never the password). Create two **test** events in year 9999 with different names: both return 201. PATCH one with `{ name }` only: only `name` changes. Delete both test events afterward.
 - [ ] **Step 7: Commit** `feat(api): create and rename named events; several per year`.
 
 ### Task 4: Admin UI for named events
@@ -153,7 +153,7 @@ ALTER TABLE "years" ALTER COLUMN "name" SET NOT NULL;
   - `WelcomeScreen({ eventName })`: eyebrow "Welcome to", headline `{eventName}` with `text-balance`. Size it so a 60-character name fits on at most two lines at 1920 wide. Drop the "of the Reindeer Games" line.
   - `ScoreboardView` Header: the eyebrow becomes `{year}` and the main line becomes `{eventName}` (truncate with `title` attribute).
   - `VoteBooth` Shell footer: `{eventName}`.
-- [ ] **Step 7: Verify (Review Focus #1).** The welcome screen only renders for the active event, and the DB is shared with production. So **ask Katie to OK briefly activating a test event** with a 60-character name. Screenshot the TV at 1920×1080 (welcome screen, then the header after setting a game live) and the ballot footer at 375px. Then re-activate whatever was active before and delete the test event.
+- [ ] **Step 7: Verify (Review Focus #1)** on the dev DB. Make a test event with a 60-character name active. Screenshot the TV at 1920×1080 (welcome screen, then the header after setting a game live) and the ballot footer at 375px. Then put the previously active event back.
 - [ ] **Step 8: Commit** `feat: event name on the TV welcome, scoreboard header, ballot and results email`.
 
 ### Task 6: "Couple" → "team" wording
@@ -176,4 +176,4 @@ ALTER TABLE "years" ALTER COLUMN "name" SET NOT NULL;
 - [ ] **Step 1: Developer Guide.** Cover events having name + theme + year, several per year, the theme key living in `lib/themes/keys.ts` (registry coming in Phase 2), lock-exempt rename, and the migration `0003` with its backfill.
 - [ ] **Step 2: CLAUDE.md.** Update the Test Mode section: no "use 9999" rule, year not unique. Update the `years` line in the schema summary with `name`, `theme`.
 - [ ] **Step 3: Full check.** Run `npx vitest run`, `npx tsc --noEmit` and `npm run lint`; all clean. Ask Katie before `npm run build` if her dev server is running.
-- [ ] **Step 4: Commit** `docs: named events in the developer guide and CLAUDE.md`, push the `feat/event-themes` branch, and open a PR into `main` with screenshots and the post-merge note: the migration is already applied to the shared DB (or apply `0003` before merge if not), nothing else to deploy.
+- [ ] **Step 4: Commit** `docs: named events in the developer guide and CLAUDE.md`, push the `feat/event-themes` branch, and open a PR into `main` with screenshots. Then ask Katie before running `npm run db:migrate:prod` to apply `0003` to production (before or at merge); nothing else to deploy.
