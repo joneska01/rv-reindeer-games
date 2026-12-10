@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { buildCostumeResultsEmail, ordinal, type CostumeEmailInput } from './costume-email';
 
 const base: CostumeEmailInput = {
-  year: 2026,
+  eventName: 'Reindeer Games 2026',
   isTest: false,
   gameName: 'Costume Contest',
   rows: [
@@ -25,10 +25,10 @@ describe('ordinal', () => {
 describe('buildCostumeResultsEmail', () => {
   it('lists every ranked couple in order, marking ties', () => {
     const { subject, text } = buildCostumeResultsEmail(base);
-    expect(subject).toBe('Costume Contest results — 2026');
+    expect(subject).toBe('Costume Contest results — Reindeer Games 2026');
     expect(text).toBe(
       [
-        'Costume Contest — 2026 results',
+        'Costume Contest — Reindeer Games 2026 results',
         'Ballots in: 12 of 14',
         '',
         '1st  The Smiths — 37 pts',
@@ -41,7 +41,7 @@ describe('buildCostumeResultsEmail', () => {
 
   it('flags a test edition in the subject and body', () => {
     const { subject, html } = buildCostumeResultsEmail({ ...base, isTest: true });
-    expect(subject).toBe('[TEST] Costume Contest results — 2026');
+    expect(subject).toBe('[TEST] Costume Contest results — Reindeer Games 2026');
     expect(html).toContain('TEST EDITION');
   });
 
@@ -52,6 +52,11 @@ describe('buildCostumeResultsEmail', () => {
     });
     expect(html).toContain('Tom &amp; &lt;Jerry&gt;');
     expect(html).not.toContain('<Jerry>');
+  });
+
+  it('escapes a host-typed event name in the HTML', () => {
+    const { html } = buildCostumeResultsEmail({ ...base, eventName: 'Fun & <Games>' });
+    expect(html).toContain('Fun &amp; &lt;Games&gt;');
   });
 
   it('says so when nobody voted', () => {

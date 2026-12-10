@@ -62,7 +62,7 @@ export function VoteBooth({
   // ── Render states ──────────────────────────────────────────────
   if (!state.open && !done) {
     return (
-      <Shell year={state.year}>
+      <Shell eventName={state.eventName}>
         <div className="text-center">
           <span className="mb-4 block text-4xl">🎭</span>
           <h1 className="text-gilt mb-3 text-3xl">The Booth Is Closed</h1>
@@ -74,7 +74,7 @@ export function VoteBooth({
 
   if (done) {
     return (
-      <Shell year={state.year}>
+      <Shell eventName={state.eventName}>
         {/* A small one-shot burst: cheap enough for a phone, gone under reduced-motion. */}
         <ConfettiBurst count={24} className="left-1/2 top-[34%]" />
         <div className="text-center">
@@ -92,7 +92,7 @@ export function VoteBooth({
   }
 
   return (
-    <Shell year={state.year}>
+    <Shell eventName={state.eventName}>
       <div className="mb-6 text-center">
         <p className="eyebrow mb-2">{state.gameName ?? "Costume Ballot"}</p>
         <h1 className="text-gilt text-3xl sm:text-4xl">Cast Your Ballot</h1>
@@ -173,7 +173,7 @@ export function VoteBooth({
   );
 }
 
-function Shell({ children, year }: { children: React.ReactNode; year?: number }) {
+function Shell({ children, eventName }: { children: React.ReactNode; eventName?: string }) {
   return (
     <main className="relative flex min-h-dvh items-center justify-center px-5 py-12">
       <Link
@@ -184,10 +184,8 @@ function Shell({ children, year }: { children: React.ReactNode; year?: number })
       </Link>
       <div className="w-full max-w-md">
         <Panel>{children}</Panel>
-        {year && (
-          <p className="mt-4 text-center text-xs text-sage/50">
-            Reindeer Games · {year}
-          </p>
+        {eventName && (
+          <p className="mt-4 text-balance text-center text-xs text-sage/50">{eventName}</p>
         )}
       </div>
     </main>

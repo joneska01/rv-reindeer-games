@@ -44,7 +44,7 @@ export async function emailCostumeResults(game: Game, year: Year): Promise<void>
 
   await sendHostEmail(
     buildCostumeResultsEmail({
-      year: year.year,
+      eventName: year.name,
       isTest: year.isTest,
       gameName: game.name,
       rows: rankings.map((r) => ({

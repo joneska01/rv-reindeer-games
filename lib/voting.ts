@@ -9,6 +9,7 @@ import { toTeamVM, type TeamVM } from '@/lib/view-models';
 export interface VoteState {
   open: boolean;
   year?: number;
+  eventName?: string;
   yearId?: string;
   gameName?: string;
   teams?: TeamVM[];
@@ -31,12 +32,13 @@ export async function getVotingState(): Promise<VoteState> {
   if (!year || year.isLocked) return { open: false };
 
   const game = await openVotingGame(year.id, year.activeGameId);
-  if (!game) return { open: false, year: year.year };
+  if (!game) return { open: false, year: year.year, eventName: year.name };
 
   const roster = await db.select().from(teams).where(eq(teams.yearId, year.id));
   return {
     open: true,
     year: year.year,
+    eventName: year.name,
     yearId: year.id,
     gameName: game.name,
     teams: roster.map(toTeamVM),

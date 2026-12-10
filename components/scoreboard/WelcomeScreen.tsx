@@ -4,7 +4,7 @@ import Link from "next/link";
 
 /** Shown on the TV for an edition that hasn't kicked off yet (no game has gone
  *  live). The host setting any game active flips the board to the live view. */
-export function WelcomeScreen({ year }: { year?: number }) {
+export function WelcomeScreen({ eventName }: { eventName: string }) {
   return (
     <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden text-center">
       <Link
@@ -25,19 +25,14 @@ export function WelcomeScreen({ year }: { year?: number }) {
         </div>
       </div>
 
-      <p className="eyebrow animate-rise mb-4">Welcome to the</p>
+      <p className="eyebrow animate-rise mb-4">Welcome to</p>
+      {/* Up to 60 characters: balance across at most two lines on a 1080p TV. */}
       <h1
-        className="text-gilt sign-glow animate-rise text-7xl leading-none sm:text-8xl"
+        className="text-gilt sign-glow animate-rise max-w-[min(92vw,42ch)] text-balance px-6 text-6xl leading-[1.05] sm:text-7xl"
         style={{ animationDelay: "80ms" }}
       >
-        {year} Edition
+        {eventName}
       </h1>
-      <p
-        className="text-gilt animate-rise mt-3 font-display text-3xl sm:text-5xl"
-        style={{ animationDelay: "160ms" }}
-      >
-        of the Reindeer Games
-      </p>
 
       {/* Prancing herd */}
       <div className="animate-rise mt-12 flex gap-7 text-6xl" style={{ animationDelay: "260ms" }}>
