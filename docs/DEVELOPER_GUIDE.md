@@ -92,7 +92,7 @@ app/
   page.tsx                  Landing page (links to everything)
   scoreboard/               Public TV display (1 URL, many modes)
   vote/                     Public costume-ballot booth
-  history/                  Museum of past years (read-only)
+  history/                  Hall of Records: museum years + finished live events (read-only)
   admin/
     login/                  Host login
     (panel)/                Auth-guarded admin (layout redirects if not logged in)
@@ -256,6 +256,7 @@ The host drives all of this from the **Awards** tab (`components/admin/ClosingCo
 | `voting.ts` | `getVotingState()` + `openVotingGame()` — is voting open, and for whom. | Shared by `/vote` page and API. |
 | `years.ts`, `setup.ts` | Server-only DB queries for editions, teams, games, library. | `import 'server-only'`. |
 | `historical.ts` | Loads the museum JSON fixtures (display-only). | Past years are NOT recomputed. |
+| `hall-of-records.ts` | Pure: merges museum years with finished live events (`listFinishedEvents()` in `years.ts`: locked and not a test) into one newest-first list. Live events are ranked by `computeStandings`. | Ties the tie-breakers couldn't split share a place; the host's call on the night isn't stored. |
 | `auth.ts` | iron-session: `getSession`. | One shared `ADMIN_PASSWORD`. |
 | `admin-route.ts` | `adminRoute()` — wraps every admin API handler: 401 if not signed in, and any thrown error comes back as JSON (never an HTML error page). | Pass route params as a type argument: `adminRoute<{ id: string }>(…)`. |
 | `guards.ts` | `editableYear / editableGame / editableTeam / editableFoul` — load the row **and** its edition in one query; throw 404 if missing, 423 if the edition is locked. | Every write route that edits edition data goes through one. |
@@ -452,6 +453,8 @@ pick it up automatically. UI labels live in `lib/scoring-kinds.ts`.
 - **Museum years are frozen.** `seed-data/*.json` are display-only and intentionally
   preserve each year's original (sometimes inconsistent) scoring. Don't run them
   through the live engine. See `docs/superpowers/specs/...deltas-design.md` §4.
+- **Events join the Hall of Records when locked.** Finishing an event (Closing →
+  lock) puts it on `/history`, scored by the live engine. Test events never appear.
 
 ## 12. Deploy & database
 
