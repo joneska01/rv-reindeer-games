@@ -1,7 +1,7 @@
 import 'server-only';
 import { db } from '@/lib/db';
 import { years, teams, games } from '@/db/schema';
-import { eq, desc, countDistinct } from 'drizzle-orm';
+import { eq, desc, countDistinct, and } from 'drizzle-orm';
 import type { Year } from '@/db/schema';
 
 export interface YearWithCounts extends Year {
@@ -37,4 +37,13 @@ export async function getActiveYear(): Promise<Year | null> {
 export async function getYear(id: string): Promise<Year | null> {
   const [y] = await db.select().from(years).where(eq(years.id, id)).limit(1);
   return y ?? null;
+}
+
+/** Events that are over (locked) and real (not a test), newest first: the Hall of Records' live entries. */
+export async function listFinishedEvents(): Promise<Year[]> {
+  return db
+    .select()
+    .from(years)
+    .where(and(eq(years.isLocked, true), eq(years.isTest, false)))
+    .orderBy(desc(years.year));
 }

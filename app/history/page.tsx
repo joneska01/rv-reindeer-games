@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { HISTORICAL_YEARS, type HistoricalYear } from "@/lib/historical";
+import { HISTORICAL_YEARS } from "@/lib/historical";
+import { buildHall, fromLiveEvent, type HallEntry } from "@/lib/hall-of-records";
+import { listFinishedEvents } from "@/lib/years";
+import { getLiveData } from "@/lib/live";
 import { Snowfall } from "@/components/decor/Snowfall";
 import { Panel } from "@/components/shared/Panel";
 import { Badge } from "@/components/shared/Badge";
@@ -10,9 +13,16 @@ import { TeamDot } from "@/components/shared/TeamDot";
 
 export const metadata = { title: "Hall of Records — RV Reindeer Games" };
 
-export default function HistoryPage() {
-  // Museum fixtures only; test years never appear in public history.
-  const years = HISTORICAL_YEARS.filter((y) => !y.is_test).sort((a, b) => b.year - a.year);
+// Reads finished events from the DB, so render per request like the other public pages.
+export const dynamic = "force-dynamic";
+
+export default async function HistoryPage() {
+  // Museum years plus events finished in the app; test years never appear.
+  const finished = await listFinishedEvents();
+  const live = await Promise.all(
+    finished.map(async (e) => fromLiveEvent(e, await getLiveData(e.id))),
+  );
+  const years = buildHall(HISTORICAL_YEARS, live);
 
   return (
     <main className="relative flex min-h-dvh flex-col">
@@ -27,32 +37,32 @@ export default function HistoryPage() {
 
         <div className="space-y-8">
           {years.map((y) => (
-            <YearCard key={y.year} year={y} />
+            <YearCard key={y.key} year={y} />
           ))}
         </div>
 
         <p className="mt-12 text-center text-xs italic text-sage/50">
-          Results preserved verbatim from the original ledgers — quirks and all.
+          The early years are preserved verbatim from the original ledgers, quirks and all.
         </p>
       </div>
     </main>
   );
 }
 
-function YearCard({ year }: { year: HistoricalYear }) {
-  const standings = [...year.teams].sort((a, b) => a.final_rank - b.final_rank);
-  const champ = standings.find((t) => t.final_rank === 1);
-  const countedGames = year.games.filter((g) => g.counted).length;
+function YearCard({ year }: { year: HallEntry }) {
+  const standings = year.teams;
+  // A tie the host settled on the night isn't stored, so co-champions share the crown.
+  const champs = standings.filter((t) => t.rank === 1).map((t) => t.name).join(" & ");
 
   return (
     <Panel>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h2 className="text-gilt font-display text-3xl">{year.year}</h2>
-          {champ && <Badge tone="gold">🏆 {champ.name}</Badge>}
+          {champs && <Badge tone="gold">🏆 {champs}</Badge>}
         </div>
         <span className="nums text-xs text-sage/60">
-          {countedGames} games scored
+          {year.gamesScored} games scored
         </span>
       </div>
 
@@ -63,11 +73,11 @@ function YearCard({ year }: { year: HistoricalYear }) {
             className="frame-gilt flex items-center gap-3 rounded-card bg-panel/50 px-3 py-2"
           >
             <span className="flex w-8 justify-center">
-              <Medal rank={t.final_rank} />
+              <Medal rank={t.rank} />
             </span>
-            <TeamDot color={t.display_color} />
+            <TeamDot color={t.color} />
             <span className="flex-1 truncate font-body text-cream">{t.name}</span>
-            <span className="nums text-lg text-gilt">{t.final_total}</span>
+            <span className="nums text-lg text-gilt">{t.total}</span>
           </li>
         ))}
       </ol>
