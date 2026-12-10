@@ -14,7 +14,7 @@ import { ApiError, assertUnlocked } from '@/lib/api';
 
 export async function editableYear(yearId: string): Promise<Year> {
   const [year] = await db.select().from(years).where(eq(years.id, yearId)).limit(1);
-  if (!year) throw new ApiError(404, 'Year not found.');
+  if (!year) throw new ApiError(404, 'Event not found.');
   assertUnlocked(year);
   return year;
 }

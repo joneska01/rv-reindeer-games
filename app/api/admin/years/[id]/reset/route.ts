@@ -13,7 +13,7 @@ import { getYear } from '@/lib/years';
  */
 export const POST = adminRoute<{ id: string }>(async (_req, { id }) => {
   const year = await getYear(id);
-  if (!year) throw new ApiError(404, 'Year not found.');
+  if (!year) throw new ApiError(404, 'Event not found.');
   if (!year.isTest) throw new ApiError(403, 'Only test editions can be reset.');
 
   await db.transaction(async (tx) => {

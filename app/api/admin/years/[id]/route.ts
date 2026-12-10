@@ -11,7 +11,7 @@ export const PATCH = adminRoute<{ id: string }>(async (req, { id }) => {
   if (parsed.response) return parsed.response;
   const body = parsed.data;
 
-  if (!(await getYear(id))) throw new ApiError(404, 'Year not found.');
+  if (!(await getYear(id))) throw new ApiError(404, 'Event not found.');
 
   // Setting a year active must atomically clear any other active year.
   if (body.isActive === true) {
@@ -22,6 +22,9 @@ export const PATCH = adminRoute<{ id: string }>(async (req, { id }) => {
   }
 
   const rest: Partial<typeof years.$inferInsert> = {};
+  // name/theme are display-only, so they're editable even on a locked event.
+  if (body.name !== undefined) rest.name = body.name;
+  if (body.theme !== undefined) rest.theme = body.theme;
   if (body.isActive === false) rest.isActive = false;
   if (body.displayMode !== undefined) rest.displayMode = body.displayMode;
   if (body.podiumState !== undefined) rest.podiumState = body.podiumState;
@@ -35,7 +38,7 @@ export const PATCH = adminRoute<{ id: string }>(async (req, { id }) => {
 
 export const DELETE = adminRoute<{ id: string }>(async (_req, { id }) => {
   const target = await getYear(id);
-  if (!target) throw new ApiError(404, 'Year not found.');
+  if (!target) throw new ApiError(404, 'Event not found.');
   if (!target.isTest) throw new ApiError(403, 'Only test years can be deleted.');
 
   // FK cascades remove teams, games, scores, fouls, and votes.
