@@ -59,7 +59,7 @@ async function main() {
   if (existingYear.length === 0) {
     const [inserted] = await db
       .insert(years)
-      .values({ year: 9999, isActive: true, isLocked: false, isTest: true })
+      .values({ name: 'Reindeer Games 9999', year: 9999, isActive: true, isLocked: false, isTest: true })
       .returning({ id: years.id });
     yearId = inserted.id;
     console.log(`  ✓ Test year 9999 created (id: ${yearId})`);

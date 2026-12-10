@@ -26,7 +26,7 @@ export const POST = adminRoute(async (req) => {
   const { yearId, lock } = parsed.data;
 
   const year = await getYear(yearId);
-  if (!year) throw new ApiError(404, 'Year not found.');
+  if (!year) throw new ApiError(404, 'Event not found.');
 
   if (lock) {
     const [c] = await db

@@ -1,28 +1,17 @@
-import { z } from 'zod';
 import { adminRoute } from '@/lib/admin-route';
-import { ok, fail, parseBody } from '@/lib/api';
+import { ok, parseBody } from '@/lib/api';
 import { db } from '@/lib/db';
 import { years, teams } from '@/db/schema';
 import { eq } from 'drizzle-orm';
-import { uuid } from '@/lib/schemas';
-
-const createSchema = z.object({
-  year: z.number().int().min(2000).max(9999),
-  isTest: z.boolean().default(false),
-  copyTeamsFromYearId: uuid.optional(),
-});
+import { createYearSchema } from '@/lib/schemas';
 
 export const POST = adminRoute(async (req) => {
-  const parsed = await parseBody(req, createSchema);
+  const parsed = await parseBody(req, createYearSchema);
   if (parsed.response) return parsed.response;
-  const { year, isTest, copyTeamsFromYearId } = parsed.data;
+  const { name, year, theme, isTest, copyTeamsFromYearId } = parsed.data;
 
-  const existing = await db.select({ id: years.id }).from(years).where(eq(years.year, year)).limit(1);
-  if (existing.length > 0) {
-    return fail(`Year ${year} already exists.`, 409);
-  }
-
-  const [created] = await db.insert(years).values({ year, isTest }).returning();
+  // Several events can share a year, so there's no duplicate-year check.
+  const [created] = await db.insert(years).values({ name, year, theme, isTest }).returning();
 
   if (copyTeamsFromYearId) {
     const source = await db

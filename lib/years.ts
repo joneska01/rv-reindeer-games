@@ -9,7 +9,7 @@ export interface YearWithCounts extends Year {
   gameCount: number;
 }
 
-/** All years, newest first, with team & game counts for the admin list. */
+/** All events, newest first (by year, then creation), with team & game counts for the admin list. */
 export async function listYearsWithCounts(): Promise<YearWithCounts[]> {
   // Joins (not correlated `sql` subqueries): Drizzle leaves column names
   // unqualified in a single-table select, so a subquery's `"id"` would bind to
@@ -25,7 +25,7 @@ export async function listYearsWithCounts(): Promise<YearWithCounts[]> {
     .leftJoin(teams, eq(teams.yearId, years.id))
     .leftJoin(games, eq(games.yearId, years.id))
     .groupBy(years.id)
-    .orderBy(desc(years.year));
+    .orderBy(desc(years.year), desc(years.createdAt));
   return rows.map((r) => ({ ...r.year, teamCount: r.teamCount, gameCount: r.gameCount }));
 }
 
@@ -45,5 +45,5 @@ export async function listFinishedEvents(): Promise<Year[]> {
     .select()
     .from(years)
     .where(and(eq(years.isLocked, true), eq(years.isTest, false)))
-    .orderBy(desc(years.year));
+    .orderBy(desc(years.year), desc(years.createdAt));
 }

@@ -11,7 +11,7 @@ import type { GameColumn } from "@/lib/game-grid";
  * The full scoreboard (Awards → Final Results): overall leaderboard on the left,
  * placement points for every finished game in columns to the right, then
  * demerits. The columns are the engine's own `gamePoints`, so each row adds up
- * to its total. Built to fit 14 couples × ~8 games on a 1080p TV, no scrolling.
+ * to its total. Built to fit 14 teams × ~8 games on a 1080p TV, no scrolling.
  */
 export function FinalResults({
   teams,
@@ -29,7 +29,7 @@ export function FinalResults({
   const team = (id: string) => teams.find((t) => t.id === id);
   const champ = standings.find((s) => s.rank === 1);
   const champName = champ ? team(champ.teamId)?.name : null;
-  // Tighten rows for a full house so 14 couples stay on one screen.
+  // Tighten rows for a full house so 14 teams stay on one screen.
   const tight = standings.length > 10;
 
   return (
@@ -58,7 +58,7 @@ export function FinalResults({
           <thead>
             <tr className="text-left align-bottom">
               <th className="eyebrow pb-2 font-normal" />
-              <th className="eyebrow pb-2 font-normal">Couple</th>
+              <th className="eyebrow pb-2 font-normal">Team</th>
               <th className="eyebrow pb-2 text-right font-normal">Total</th>
               {gameColumns.map((g) => (
                 // Long game names wrap to two lines rather than blowing out the grid.

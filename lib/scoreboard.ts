@@ -16,7 +16,7 @@ export interface SbGameRank {
   isProvisional: boolean;
 }
 
-/** One couple's progress in the live game: how many rounds they have a score for. */
+/** One team's progress in the live game: how many rounds they have a score for. */
 export interface SbTeamProgress {
   teamId: string;
   roundsDone: number;
@@ -35,11 +35,11 @@ export interface SbActiveGame {
   rankings: SbGameRank[];
   /** For voting games: team ids that have cast a ballot. */
   votedTeamIds: string[];
-  /** Manual games: every couple's rounds done, in team order. Scores stay withheld until Done. */
+  /** Manual games: every team's rounds done, in team order. Scores stay withheld until Done. */
   progress: SbTeamProgress[];
 }
 
-/** A finished game's result for one couple, with the overall points it earned. */
+/** A finished game's result for one team, with the overall points it earned. */
 export interface SbGameResult extends SbGameRank {
   placementPoints: number;
 }
@@ -54,13 +54,17 @@ export interface SbLastCompleted {
   completedAt: string;
   /** Top three places (all teams tied for one), best first. */
   podium: SbGameRank[];
-  /** Every ranked couple, best first, for the full-results card. Unscored couples are absent. */
+  /** Every ranked team, best first, for the full-results card. Unscored teams are absent. */
   results: SbGameResult[];
 }
 
 export interface ScoreboardPayload {
   active: boolean;
+  /** The active event's id: what tells two events apart (years can repeat). */
+  yearId?: string;
   year?: number;
+  /** The event's custom name (e.g. "Reindeer Games 2027"). */
+  eventName?: string;
   isTest?: boolean;
   locked?: boolean;
   hasStarted?: boolean;
@@ -121,7 +125,9 @@ export async function buildScoreboard(): Promise<ScoreboardPayload> {
 
   return {
     active: true,
+    yearId: year.id,
     year: year.year,
+    eventName: year.name,
     isTest: year.isTest,
     locked: year.isLocked,
     hasStarted: year.hasStarted,

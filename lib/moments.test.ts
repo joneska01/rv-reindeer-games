@@ -23,7 +23,7 @@ const finished = (gameId: string, completedAt: string, over: Partial<SbLastCompl
 });
 
 const board = (over: Partial<ScoreboardPayload> = {}): ScoreboardPayload => ({
-  active: true, year: 2026, hasStarted: true, displayMode: 'scoreboard',
+  active: true, year: 2026, yearId: 'evt-a', hasStarted: true, displayMode: 'scoreboard',
   standings: [standing('a', 1, 30), standing('b', 2, 28)],
   activeGame: null, lastCompleted: null, ...over,
 });
@@ -131,7 +131,16 @@ describe('detectMoments', () => {
   });
 
   it('stays quiet when a different edition becomes active', () => {
-    expect(detectMoments(board({ year: 2025 }), board({ year: 2026, activeGame: active('g1') }))).toEqual([]);
+    expect(detectMoments(board({ year: 2025, yearId: 'evt-old' }), board({ year: 2026, activeGame: active('g1') }))).toEqual([]);
+  });
+
+  it('stays quiet when a different event in the same year becomes active', () => {
+    const next = board({
+      yearId: 'evt-b',
+      activeGame: active('g1'),
+      lastCompleted: finished('g0', '2026-12-01T20:30:00.000Z'),
+    });
+    expect(detectMoments(board({ yearId: 'evt-a' }), next)).toEqual([]);
   });
 
   it('stays quiet while the TV is on the podium or final results', () => {

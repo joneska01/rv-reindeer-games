@@ -13,7 +13,7 @@ export interface CostumeEmailRow {
 }
 
 export interface CostumeEmailInput {
-  year: number;
+  eventName: string;
   isTest: boolean;
   gameName: string;
   rows: CostumeEmailRow[]; // ranked teams, best first (teams with no votes are absent)
@@ -43,7 +43,7 @@ function escapeHtml(s: string): string {
 }
 
 export function buildCostumeResultsEmail(input: CostumeEmailInput): Email {
-  const { year, isTest, gameName, rows, ballotsIn, totalVoters } = input;
+  const { eventName, isTest, gameName, rows, ballotsIn, totalVoters } = input;
 
   // Tied teams share a place; label them so the host announces a tie.
   const placeCounts = new Map<number, number>();
@@ -51,14 +51,14 @@ export function buildCostumeResultsEmail(input: CostumeEmailInput): Email {
   const label = (place: number) => `${ordinal(place)}${(placeCounts.get(place) ?? 0) > 1 ? ' (tie)' : ''}`;
   const pts = (n: number) => `${n} pt${n === 1 ? '' : 's'}`;
 
-  const subject = `${isTest ? '[TEST] ' : ''}${gameName} results — ${year}`;
+  const subject = `${isTest ? '[TEST] ' : ''}${gameName} results — ${eventName}`;
   const ballots = `Ballots in: ${ballotsIn} of ${totalVoters}`;
 
   const textLines =
     rows.length === 0
       ? ['No votes were cast.']
       : rows.map((r) => `${label(r.place)}  ${r.teamName} — ${pts(r.votePoints)}`);
-  const text = [`${gameName} — ${year} results`, ballots, '', ...textLines].join('\n');
+  const text = [`${gameName} — ${eventName} results`, ballots, '', ...textLines].join('\n');
 
   const body =
     rows.length === 0
@@ -73,7 +73,7 @@ export function buildCostumeResultsEmail(input: CostumeEmailInput): Email {
           .join('')}</table>`;
   const html = `<div style="font-family:Georgia,serif;color:#222">${
     isTest ? '<p style="color:#b45309;font-weight:bold">TEST EDITION</p>' : ''
-  }<h2 style="margin:0 0 4px">${escapeHtml(gameName)} — ${year}</h2><p style="margin:0 0 16px;color:#555">${ballots}</p>${body}</div>`;
+  }<h2 style="margin:0 0 4px">${escapeHtml(gameName)} — ${escapeHtml(eventName)}</h2><p style="margin:0 0 16px;color:#555">${ballots}</p>${body}</div>`;
 
   return { subject, html, text };
 }

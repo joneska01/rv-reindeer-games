@@ -65,7 +65,7 @@ export default function Home() {
           className="animate-rise mt-5 max-w-xl text-lg text-sage"
           style={{ animationDelay: "180ms" }}
         >
-          Couples compete. Cocoa is spiked. Demerits are issued with great
+          Teams compete. Cocoa is spiked. Demerits are issued with great
           ceremony. One gilded scoreboard settles it all.
         </p>
 

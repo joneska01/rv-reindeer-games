@@ -7,7 +7,7 @@ import type { TeamVM } from "@/lib/view-models";
 import type { SbTeamProgress } from "@/lib/scoreboard";
 
 /**
- * The live game on the TV: every couple and whether they've turned in a score,
+ * The live game on the TV: every team and whether they've turned in a score,
  * never the score itself (the server doesn't send it). Rows keep team order so
  * the list can't hint at who's ahead. Two-round games show a pip per round.
  */
@@ -23,7 +23,7 @@ export function ProgressChecklist({
   const team = (id: string) => teams.find((t) => t.id === id);
   const done = progress.filter((p) => p.roundsDone >= numRounds).length;
   const allIn = progress.length > 0 && done === progress.length;
-  // 14 couples won't fit one column in the half-width panel on a TV: split past 8.
+  // 14 teams won't fit one column in the half-width panel on a TV: split past 8.
   const twoCols = progress.length > 8;
 
   return (

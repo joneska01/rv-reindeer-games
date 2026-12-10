@@ -18,7 +18,7 @@ describe('copy lists', () => {
     expect(new Set(lines).size).toBe(lines.length);
   });
 
-  it('names the couple in every demerit line (the toast is about them)', () => {
+  it('names the team in every demerit line (the toast is about them)', () => {
     expect(demerits.every((l) => l.includes('Joneses'))).toBe(true);
   });
 
@@ -36,11 +36,11 @@ describe('pickLine', () => {
 });
 
 describe('PROGRESS_COPY', () => {
-  it('counts couples done out of everyone', () => {
-    expect(PROGRESS_COPY.summary(9, 14)).toBe('9 of 14 couples done');
+  it('counts teams done out of everyone', () => {
+    expect(PROGRESS_COPY.summary(9, 14)).toBe('9 of 14 teams done');
   });
 
-  it('says one couple, not one couples', () => {
-    expect(PROGRESS_COPY.summary(0, 1)).toBe('0 of 1 couple done');
+  it('says one team, not one teams', () => {
+    expect(PROGRESS_COPY.summary(0, 1)).toBe('0 of 1 team done');
   });
 });

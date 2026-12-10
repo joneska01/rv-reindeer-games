@@ -62,7 +62,7 @@ export const VOTE_PROMPT = {
 export const PROGRESS_COPY = {
   heading: "Who's turned theirs in",
   summary: (done: number, total: number) =>
-    `${done} of ${total} couple${total === 1 ? "" : "s"} done`,
+    `${done} of ${total} team${total === 1 ? "" : "s"} done`,
   allIn: "Everyone's in. The suspense is delicious.",
   waiting: "Waiting",
   done: "Done",

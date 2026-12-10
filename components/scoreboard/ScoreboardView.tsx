@@ -46,7 +46,7 @@ export function ScoreboardView({
   if (!data.hasStarted) {
     return (
       <Stage>
-        <WelcomeScreen year={data.year} />
+        <WelcomeScreen eventName={data.eventName ?? ""} />
       </Stage>
     );
   }
@@ -62,6 +62,7 @@ export function ScoreboardView({
     <Stage confetti={celebrate}>
       <Header
         year={data.year}
+        eventName={data.eventName}
         completed={data.completedGames ?? 0}
         total={data.totalGames ?? 0}
         isTest={data.isTest}
@@ -140,11 +141,13 @@ function Stage({ children, confetti = false }: { children: React.ReactNode; conf
 
 function Header({
   year,
+  eventName,
   completed,
   total,
   isTest,
 }: {
   year?: number;
+  eventName?: string;
   completed: number;
   total: number;
   isTest?: boolean;
@@ -162,9 +165,12 @@ function Header({
         <div className="flex h-12 w-12 items-center justify-center rounded-full border border-gilt-strong bg-forest-deep/60">
           <span className="text-gilt font-display text-base tracking-[0.1em]">RV</span>
         </div>
-        <div>
-          <p className="eyebrow">Reindeer Games</p>
-          <p className="text-gilt font-display text-xl leading-none">{year}</p>
+        <div className="min-w-0">
+          <p className="eyebrow nums">{year}</p>
+          {/* Up to 60 characters, shown in full (a TV has no hover): wraps to two lines at most. */}
+          <p className="text-gilt max-w-[62ch] text-balance font-display text-xl leading-tight">
+            {eventName}
+          </p>
         </div>
       </Link>
       <div className="flex items-center gap-2">

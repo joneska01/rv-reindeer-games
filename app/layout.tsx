@@ -24,7 +24,7 @@ const appName = process.env.NEXT_PUBLIC_APP_NAME ?? "RV Reindeer Games";
 export const metadata: Metadata = {
   title: appName,
   description:
-    "Live scoreboard for the RV Reindeer Games — the annual holiday party where couples compete for gilded bragging rights.",
+    "Live scoreboard for the RV Reindeer Games — the annual holiday party where teams compete for gilded bragging rights.",
 };
 
 export default function RootLayout({

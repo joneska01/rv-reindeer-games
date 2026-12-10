@@ -6,6 +6,7 @@ import {
   displayModeEnum,
   podiumStateEnum,
 } from '@/db/schema';
+import { THEME_KEYS, DEFAULT_THEME } from '@/lib/themes/keys';
 
 /**
  * Request-body building blocks shared by the admin routes. Enum values are read
@@ -81,7 +82,21 @@ export const patchTeamSchema = z.object({ name: teamName, displayColor: hexColor
 
 // ── Editions ────────────────────────────────────────────────────────────────
 
+const eventName = z.string().trim().min(1).max(60);
+const themeKey = z.enum(THEME_KEYS);
+
+export const createYearSchema = z.object({
+  name: eventName,
+  year: z.number().int().min(2000).max(9999),
+  theme: themeKey.default(DEFAULT_THEME),
+  isTest: z.boolean().default(false),
+  copyTeamsFromYearId: uuid.optional(),
+});
+
+// name/theme are display-only: the route doesn't lock-guard them (spec §4.1).
 export const patchYearSchema = z.object({
+  name: eventName,
+  theme: themeKey,
   isActive: z.boolean(),
   displayMode: z.enum(displayModeEnum.enumValues),
   podiumState: z.enum(podiumStateEnum.enumValues),

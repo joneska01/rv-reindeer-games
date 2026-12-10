@@ -21,7 +21,7 @@ export function pickLastCompleted(games: Game[]): Game | null {
  * Shapes a finished game for the TV: who it was and who made the podium (top
  * three places, keeping every team tied for one). This is what the winner card
  * reveals, and for the costume contest it is the first time the tally is shown.
- * `results` is every ranked couple, for the full-results card that follows.
+ * `results` is every ranked team, for the full-results card that follows.
  */
 export function toSbLastCompleted(game: Game, result: GameRankingResult): SbLastCompleted {
   return {
@@ -50,15 +50,15 @@ export function toSbLastCompleted(game: Game, result: GameRankingResult): SbLast
   };
 }
 
-/** One row of the full-results card: a couple and their result, or null if they never scored. */
+/** One row of the full-results card: a team and their result, or null if they never scored. */
 export interface FullResultRow {
   teamId: string;
   result: SbGameResult | null;
 }
 
 /**
- * Everyone, for the full-results card: ranked couples in result order, then any
- * couple with no score (in team order), so "everyone" really is everyone.
+ * Everyone, for the full-results card: ranked teams in result order, then any
+ * team with no score (in team order), so "everyone" really is everyone.
  */
 export function fullResultRows(results: SbGameResult[], teamIds: string[]): FullResultRow[] {
   const ranked = new Set(results.map((r) => r.teamId));

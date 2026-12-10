@@ -57,8 +57,8 @@ Costume Contest tie-breaker: excluded from step 1 (game wins) but included in st
 
 ## Database Schema Summary
 
-- `years` — `display_mode` + `podium_state` drive the TV display
-- `teams` — max 16 per year (API-enforced)
+- `years` — one row per event: `name` + `year` (not unique) + `theme` key (`lib/themes/keys.ts`); `display_mode` + `podium_state` drive the TV display
+- `teams` — max 16 per event (API-enforced); the UI says "team", never "couple"
 - `games` — `score_type` (high/low), `score_source` (manual/voting), `num_rounds`, `round_combine_method`
 - `scores` — UNIQUE(game_id, team_id, round); upsert on write
 - `party_fouls` — individual records, not a counter
@@ -67,7 +67,7 @@ Costume Contest tie-breaker: excluded from step 1 (game wins) but included in st
 
 ## Test Mode
 
-Test years have `is_test = true`. They show an amber warning badge everywhere in admin and are excluded from the public `/history` view. Use year number 9999 for test runs to avoid colliding with real event years.
+Test events have `is_test = true`. They show an amber warning badge everywhere in admin, are excluded from the public `/history` view, and are the only events that can be deleted. Any year works (years aren't unique). Develop against the dev DB; test events on the live site are for dress rehearsals.
 
 ## Seed Data
 

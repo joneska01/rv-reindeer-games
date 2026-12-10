@@ -139,9 +139,9 @@ function Winner({ moment, teams }: { moment: Of<"winner">; teams: TeamVM[] }) {
 }
 
 /**
- * After the top 3: every couple's result for the game that just finished, with
- * the overall points it earned. Couples with no score close out the list. Two
- * columns past 8 couples so 14 fit a TV without scrolling.
+ * After the top 3: every team's result for the game that just finished, with
+ * the overall points it earned. Teams with no score close out the list. Two
+ * columns past 8 teams so 14 fit a TV without scrolling.
  */
 function GameResults({ moment, teams }: { moment: Of<"gameResults">; teams: TeamVM[] }) {
   const rows = fullResultRows(moment.results, teams.map((t) => t.id));

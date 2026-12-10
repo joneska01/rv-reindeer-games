@@ -177,7 +177,7 @@ export function TeamManager({
         )}
       </div>
       {teams.length === 0 && (
-        <p className="text-sm italic text-sage/70">No teams yet. Add your first couple above.</p>
+        <p className="text-sm italic text-sage/70">No teams yet. Add your first team above.</p>
       )}
     </section>
   );

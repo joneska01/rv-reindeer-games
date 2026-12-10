@@ -2,7 +2,7 @@ import { cn } from "@/lib/cn";
 import { TeamDot } from "@/components/shared/TeamDot";
 import type { TeamVM } from "@/lib/view-models";
 
-/** "Ballots In 3/16" — couples who still owe a ballot sort first so stragglers are obvious. */
+/** "Ballots In 3/16" — teams that still owe a ballot sort first so stragglers are obvious. */
 export function BallotTracker({
   teams,
   votedTeamIds,
