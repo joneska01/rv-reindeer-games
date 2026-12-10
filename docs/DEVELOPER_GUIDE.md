@@ -96,7 +96,7 @@ app/
   admin/
     login/                  Host login
     (panel)/                Auth-guarded admin (layout redirects if not logged in)
-      setup/                Create editions; manage teams & games per edition
+      setup/                Create events (name, year, theme); rename; manage teams & games per event
       library/              The shared, reusable game catalogue
       live/                 Run the event: game control, scoring, fouls, votes
       closing/              "Awards": display modes, podium reveal, finish & lock
@@ -136,7 +136,7 @@ picks a screen in this order:
 
 ```
 no active edition ............................ IdleScreen      ("The Stage Is Set")
-active & has_started = false .................. WelcomeScreen   ("Welcome to the <year> Edition", reindeer)
+active & has_started = false .................. WelcomeScreen   ("Welcome to <event name>", reindeer)
 active & has_started & display_mode:
     scoreboard ............................... Split view: StandingsBoard + (NowPlaying | Intermission)
     podium ................................... PodiumStage, driven by podium_state:
@@ -260,7 +260,7 @@ The host drives all of this from the **Awards** tab (`components/admin/ClosingCo
 | `auth.ts` | iron-session: `getSession`. | One shared `ADMIN_PASSWORD`. |
 | `admin-route.ts` | `adminRoute()` — wraps every admin API handler: 401 if not signed in, and any thrown error comes back as JSON (never an HTML error page). | Pass route params as a type argument: `adminRoute<{ id: string }>(…)`. |
 | `guards.ts` | `editableYear / editableGame / editableTeam / editableFoul` — load the row **and** its edition in one query; throw 404 if missing, 423 if the edition is locked. | Every write route that edits edition data goes through one. |
-| `schemas.ts` | Shared Zod request-body schemas (games, library, teams, years). Enum values come from `db/schema.ts`. | PATCH schemas are built from default-free fields — see the comment in the file. |
+| `schemas.ts` | Shared Zod request-body schemas (games, library, teams, events: `createYearSchema` / `patchYearSchema`). Enum values come from `db/schema.ts`; theme keys from `lib/themes/keys.ts`. | PATCH schemas are built from default-free fields — see the comment in the file. |
 | `api.ts` | `ok()`, `fail()`, `parseBody()` (Zod), `ApiError`, `assertUnlocked()`, `toErrorResponse()`, `isUniqueViolation()` — pure response/error helpers. | No DB or `next/headers` imports, so Vitest can load it. |
 | `db.ts`, `db-url.ts` | Drizzle client + resilient connection-string resolution. | Idle connections close after 20s (`idle_timeout`): a kept-open one that had been dropped stalled a save for 61s, then `ECONNRESET`. **App traffic goes through Prisma's pooler** (`toPooledUrl` rewrites `db.prisma.io` → `pooled.db.prisma.io`, with `prepare: false`); drizzle-kit migrations stay on the direct host. Pool max is 3 per instance as a second guard (see §11). Restart `npm run dev` after changing these options (the client is cached across hot reloads). |
 | `copy.ts` | Centralized witty copy: intermission lines, Up Next quips, demerit toasts, ballot confirmations, the "Naughty List". | The voice rule is in the file header. Each list rotates, so adding or cutting a line is a one-line change; `copy.test.ts` guards against duplicates and lines that are too long. |
@@ -277,9 +277,15 @@ The host drives all of this from the **Awards** tab (`components/admin/ClosingCo
 
 Defined in `db/schema.ts`. Highlights:
 
-- **`years`** — one row per edition. The TV state machine lives here (`active_game_id`,
-  `display_mode`, `podium_state`, `is_locked`, `is_test`, `has_started`).
-- **`teams`** — couples (max 16/edition, enforced in the API). `display_color` is theirs.
+- **`years`** — one row per **event** (the table keeps its old name; the UI says "Event").
+  Each has a `name` (1–60 chars, not unique), a `year` (**not unique**: several events
+  can share one) and a `theme` key (plain text, validated against `lib/themes/keys.ts`;
+  read it via `resolveThemeKey`, which falls back to the default). `name` and `theme`
+  are display-only, so PATCH lets you change them even on a locked event. Migration
+  `0003` backfilled existing rows as `Reindeer Games {year}`. The TV state machine lives
+  here too (`active_game_id`, `display_mode`, `podium_state`, `is_locked`, `is_test`,
+  `has_started`).
+- **`teams`** — the competitors (max 16/event, enforced in the API). The UI always says "team". `display_color` is theirs.
 - **`games`** — `score_type` (high/low wins), `score_source` (manual/voting),
   `num_rounds` (1–2), `round_combine_method` (sum/average), `is_complete`, `sort_order`.
 - **`scores`** — one row per (game, team, round). `UNIQUE(game_id, team_id, round)`;
@@ -367,9 +373,9 @@ pick it up automatically. UI labels live in `lib/scoring-kinds.ts`.
   scans it with `jsqr` (a dev-only dependency), so it proves the code decodes to the
   vote URL, keeps its quiet zone, and stays high-contrast. The QR colors are fixed on
   purpose (not theme tokens): don't "style" them to match the palette.
-- **Rehearsing the vote on the TV.** Local and production share one database, so any
-  rehearsal edition is live on the real site while you test. Use a test year, note its
-  flags first, and put them back (and delete any test ballots) when done.
+- **Rehearsing the vote on the TV.** Locally you're on the dev database, so activate
+  any test event freely. On the live site, activating a test event changes what guests
+  see: note the flags first and put them back (and delete any test ballots) when done.
 - `npx tsc --noEmit` and `npm run lint` should both be clean before committing.
 - `npm run build` is the final "does it really build?" check (catches things dev
   mode hides).
@@ -444,10 +450,9 @@ pick it up automatically. UI labels live in `lib/scoring-kinds.ts`.
 - **Score inputs keep unsaved drafts across refreshes.** `ScoreEntry` drops a draft only
   once the server value matches it — don't reset drafts wholesale or the host's typing
   in a neighbouring cell will vanish.
-- **⚠️ Local dev and production share one database.** Never set a test year *active*
-  locally while a real edition is live — activating one deactivates the other, and the
-  public TV scoreboard flips to the test year. Rehearse only when the real edition isn't
-  the active one (or after the event).
+- **Local dev has its own database** (§12). Setting an event active on the *live* site
+  still deactivates the real one and flips the public TV, so rehearse there only when the
+  real event isn't running.
 - **Never print the admin password** in logs/terminal. To test admin pages, mint an
   iron-session cookie from `SESSION_SECRET` instead of typing the password.
 - **Museum years are frozen.** `seed-data/*.json` are display-only and intentionally
