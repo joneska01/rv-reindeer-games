@@ -41,7 +41,12 @@ export const roundCombineMethodEnum = pgEnum('round_combine_method', [
 
 export const years = pgTable('years', {
   id: uuid('id').primaryKey().defaultRandom(),
-  year: integer('year').notNull().unique(),
+  // Not unique: several events can share a year (e.g. Christmas and Summer).
+  year: integer('year').notNull(),
+  name: text('name').notNull(),
+  // A key from lib/themes/keys.ts. Plain text, validated in app code (not a pg
+  // enum), so adding a theme needs no migration. Read it via resolveThemeKey.
+  theme: text('theme').notNull().default('christmas-after-hours'),
   isActive: boolean('is_active').notNull().default(false),
   isLocked: boolean('is_locked').notNull().default(false),
   isTest: boolean('is_test').notNull().default(false),
